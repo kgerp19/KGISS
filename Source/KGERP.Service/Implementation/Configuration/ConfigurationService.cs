@@ -2941,6 +2941,16 @@ namespace KGERP.Service.Implementation
             }
             return list;
         }
+        public List<object> ProductCategoryDropDownListForCreditLimit(int companyId)
+        {
+            var list = new List<object>();
+            var v = _db.ProductCategories.Where(x => x.IsActive && x.CompanyId == companyId && x.IsActive && x.ProductType=="F").ToList();
+            foreach (var x in v)
+            {
+                list.Add(new { Text = x.Name, Value = x.ProductCategoryId });
+            }
+            return list;
+        }
         public List<object> CommonPaymentTypeDropDownList()
         {
             return new List<object>

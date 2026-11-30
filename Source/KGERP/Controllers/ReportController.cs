@@ -2741,7 +2741,7 @@ namespace KGERP.Controllers
                 StrToDate = DateTime.Now.ToShortDateString(),
                 ZoneListList = new SelectList(_configrationService.CommonZonesDropDownList(companyId), "Value", "Text"),
                 TerritoryList = new SelectList(_configrationService.CommonSubZonesDropDownList(companyId), "Value", "Text"),
-                ProductCategoryObjList = new SelectList(_configrationService.CommonProductCategoryDropDownList(companyId), "Value", "Text"),
+                ProductCategoryObjList = new SelectList(_configrationService.ProductCategoryDropDownListForCreditLimit(companyId), "Value", "Text"),
                 PaymentTypeList = new SelectList(_configrationService.CommonPaymentTypeDropDownList(), "Value", "Text"),
             };
             return View(cm);
