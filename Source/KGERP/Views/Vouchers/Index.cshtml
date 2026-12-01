@@ -26,8 +26,8 @@
 
     <ol class="breadcrumb">
         <li><a href="~/Home/Index"><i class="fa fa-dashboard"></i>Dashboard</a></li>
-        
-        @if (Html.HasMenuAction(MenuAction.Add, Model.CompanyId??0))
+
+        @if (Html.HasMenuAction(MenuAction.Add, Model.CompanyId ?? 0))
         {
             <li>
                 <a href="~/Vouchers/ManageBankOrCash?companyId=@Request.QueryString["companyId"]" class="btn btn-primary">New Voucher</a>
@@ -153,21 +153,29 @@
 
                                                             if (!item.IsIntegrated)
                                                             {
-                                                                if (Model.IsSubmit == true)
+                                                                if (Html.HasMenuAction(MenuAction.Edit, Model.CompanyId ?? 0))
                                                                 {
-                                                                    <a id="linkUndoSubmit_@item.VoucherId" onclick="makeUndoSubmit(@item.VoucherId,@item.CompanyId)" class="linkPointer text-warning" data-toggle="modal" data-target="#undoSubmitVoucherModal" title="Undo Submit" data-placement="top"><i class="fa fa-undo" aria-hidden="true"></i></a>
+                                                                    if (Model.IsSubmit == true)
+                                                                    {
+                                                                        <a id="linkUndoSubmit_@item.VoucherId" onclick="makeUndoSubmit(@item.VoucherId,@item.CompanyId)" class="linkPointer text-warning" data-toggle="modal" data-target="#undoSubmitVoucherModal" title="Undo Submit" data-placement="top"><i class="fa fa-undo" aria-hidden="true"></i></a>
+
+                                                                    }
+                                                                }
+                                                                if (Html.HasMenuAction(MenuAction.Delete, Model.CompanyId ?? 0))
+                                                                {
+                                                                    <a id="linkVoucherId_@item.VoucherId" onclick="makeDeletale(@item.VoucherId,@item.CompanyId)" style="color:red" class="linkPointer" data-toggle="modal" data-target="#deleteVoucherModal" title="Delete" data-placement="top"><i class="glyphicon glyphicon-trash" aria-hidden="true"></i></a>
+                                                                }
+                                                            }
+                                                            if (Html.HasMenuAction(MenuAction.Edit, Model.CompanyId ?? 0))
+                                                            {
+                                                                if (Model.IsApproved == true)
+                                                                {
+                                                                    <a id="linkIsApproved_@item.VoucherId" onclick="makeApproved(@item.VoucherId,@item.CompanyId)" class="linkPointer text-warning" data-toggle="modal" data-target="#approvalSubmittedVoucherModal" title="Approval Process" data-placement="top">Approval</a>
 
                                                                 }
-                                                                <a id="linkVoucherId_@item.VoucherId" onclick="makeDeletale(@item.VoucherId,@item.CompanyId)" style="color:red" class="linkPointer" data-toggle="modal" data-target="#deleteVoucherModal" title="Delete" data-placement="top"><i class="glyphicon glyphicon-trash" aria-hidden="true"></i></a>
-
-                                                            }
-                                                            if (Model.IsApproved == true)
-                                                            {
-                                                                <a id="linkIsApproved_@item.VoucherId" onclick="makeApproved(@item.VoucherId,@item.CompanyId)" class="linkPointer text-warning" data-toggle="modal" data-target="#approvalSubmittedVoucherModal" title="Approval Process" data-placement="top">Approval</a>
-
                                                             }
                                                         }
-                                                         
+
 
 
                                                         <a href="~/Vouchers/ManageBankOrCash?companyId=@item.CompanyId&voucherId=@item.VoucherId" title="Details"><i class="glyphicon glyphicon-new-window"></i></a>
