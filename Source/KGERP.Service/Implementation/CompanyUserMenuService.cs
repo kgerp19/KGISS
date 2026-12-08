@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.Data.Entity;
 using System.Linq;
+using System.Web.Mvc;
 
 namespace KGERP.Service.Implementation
 {
@@ -43,14 +44,48 @@ namespace KGERP.Service.Implementation
         // Filtered search: supports userId, companyId, menuId, subMenuId filters
         public List<CompanyUserMenuModel> GetCompanyUserMenus(string userId, int? companyId, int? menuId, int? subMenuId)
         {
-            var query = from um in context.CompanyUserMenus
-                        join c in context.Companies on um.CompanyId equals c.CompanyId into cJoin
-                        from c in cJoin.DefaultIfEmpty()
-                        join m in context.CompanyMenus on um.CompanyMenuId equals m.CompanyMenuId into mJoin
-                        from m in mJoin.DefaultIfEmpty()
-                        join sm in context.CompanySubMenus on um.CompanySubMenuId equals sm.CompanySubMenuId into smJoin
-                        from sm in smJoin.DefaultIfEmpty()
-                        where m.IsWeb && sm.IsWeb && um.IsActive && c.IsActive && m.IsActive && sm.IsActive
+
+            //var query = from um in context.CompanyUserMenus
+            //            //join e in context.Employees on um.UserId.ToLower().Trim() equals e.EmployeeId.ToLower().Trim()
+            //            join c in context.Companies on um.CompanyId equals c.CompanyId into cJoin
+            //            from c in cJoin.DefaultIfEmpty()
+            //            join m in context.CompanyMenus on um.CompanyMenuId equals m.CompanyMenuId into mJoin
+            //            from m in mJoin.DefaultIfEmpty()
+            //            join sm in context.CompanySubMenus on um.CompanySubMenuId equals sm.CompanySubMenuId into smJoin
+            //            from sm in smJoin.DefaultIfEmpty()
+            //            where m.IsWeb && sm.IsWeb && um.IsActive && c.IsActive && m.IsActive && sm.IsActive //&& e.Active
+            //            select new CompanyUserMenuModel
+            //            {
+            //                CompanyUserMenuId = um.CompanyUserMenuId,
+            //                CompanyId = um.CompanyId ?? 0,
+            //                CompanyMenuId = um.CompanyMenuId,
+            //                CompanySubMenuId = um.CompanySubMenuId,
+            //                UserId = um.UserId,
+            //                CompanyName = c != null ? c.Name : "",
+            //                CompanyMenuName = m != null ? m.Name : "",
+            //                CompanySubMenuName = sm != null ? sm.Name : "",
+            //                IsView = um.IsView,
+            //                IsAdd = um.IsAdd,
+            //                IsUpdate = um.IsUpdate,
+            //                IsDelete = um.IsDelete,
+            //                IsActive = um.IsActive
+            //            };
+
+
+            var query = from um in context.CompanyUserMenus.AsNoTracking()
+                        join e in context.Employees.AsNoTracking()
+                            on um.UserId equals e.EmployeeId
+                        join c in context.Companies.AsNoTracking()
+                            on um.CompanyId equals c.CompanyId
+                        join m in context.CompanyMenus.AsNoTracking()
+                            on um.CompanyMenuId equals m.CompanyMenuId
+                        join sm in context.CompanySubMenus.AsNoTracking()
+                            on um.CompanySubMenuId equals sm.CompanySubMenuId
+                        where um.IsActive
+                              && e.Active
+                              && c.IsActive
+                              && m.IsActive && m.IsWeb
+                              && sm.IsActive && sm.IsWeb
                         select new CompanyUserMenuModel
                         {
                             CompanyUserMenuId = um.CompanyUserMenuId,
@@ -58,9 +93,9 @@ namespace KGERP.Service.Implementation
                             CompanyMenuId = um.CompanyMenuId,
                             CompanySubMenuId = um.CompanySubMenuId,
                             UserId = um.UserId,
-                            CompanyName = c != null ? c.Name : "",
-                            CompanyMenuName = m != null ? m.Name : "",
-                            CompanySubMenuName = sm != null ? sm.Name : "",
+                            CompanyName = c.Name,
+                            CompanyMenuName = m.Name,
+                            CompanySubMenuName = sm.Name,
                             IsView = um.IsView,
                             IsAdd = um.IsAdd,
                             IsUpdate = um.IsUpdate,

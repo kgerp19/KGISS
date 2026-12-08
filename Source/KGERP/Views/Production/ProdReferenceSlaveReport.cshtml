@@ -124,13 +124,13 @@
     </span>
     <div id="page">
         <div style="min-height: 900px;">
-            <div class="text-center">
+            @*<div class="text-center">
                 <div class="row">
                     <p style="text-align: center; font-size: 22px; font-weight: bold;margin-bottom: 0;">@Model.CompanyName.</p>
                     <p style="text-align: center; font-size: 12px; font-weight: bold; margin-bottom: 0;">@Model.CompanyAddress</p>
                     <p style="text-align: center; font-size: 12px; font-weight: bold;margin-bottom: 0;">  Phone : @Model.CompanyPhone, Email : @Model.CompanyEmail</p>
                 </div>
-            </div>
+            </div>*@
             <div class="text-center">
                 <table style="width:100%">
                     <tr style="text-align:center">
@@ -198,13 +198,17 @@
 
                             <td>
                                 <table border="1" style="width: 100%;">
-                                    @foreach (var suubIitem in item.RowProductConsumeList)
+                                    @if (Model.RowProductConsumeList != null)
                                     {
-                                        <tr>
-                                            <td style="padding-left: 5px; width: 60%">@suubIitem.RCategoryName @suubIitem.RSubCategoryName @suubIitem.RProductName</td>
-                                            <td style="text-align: center; padding-left: 5px; width: 40% ">@String.Format("{0:0.000}",  suubIitem.TotalConsumeQuantity) @suubIitem.UnitName</td>
-                                        </tr>
+                                        foreach (var suubIitem in Model.RowProductConsumeList)
+                                        {
+                                            <tr>
+                                                <td style="padding-left: 5px; width: 60%">@suubIitem.RCategoryName @suubIitem.RSubCategoryName @suubIitem.RProductName</td>
+                                                <td style="text-align: center; padding-left: 5px; width: 40% ">@String.Format("{0:0.000}", suubIitem.TotalConsumeQuantity) @suubIitem.UnitName</td>
+                                            </tr>
+                                        }
                                     }
+
 
                                 </table>
                             </td>

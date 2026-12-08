@@ -1,7 +1,9 @@
 ﻿using KGERP.Data.CustomModel;
 using KGERP.Data.Models;
+using KGERP.Service.Configuration;
 using KGERP.Service.Interface;
 using KGERP.Service.ServiceModel;
+using KGERP.Services.Procurement;
 using KGERP.Utility;
 using System;
 using System.Collections.Generic;
@@ -263,5 +265,178 @@ namespace KGERP.Service.Implementation
         }
 
 
+        public VmInventoryDetails GetLedgerInfoByFinishProduct2(VmInventoryDetails vmInventoryDetails)
+        {
+            List<VmInventoryDetails> tempList = new List<VmInventoryDetails>();
+            VmInventoryDetails inventoryDetailsModel = new VmInventoryDetails();
+
+
+            var DataList1 = (from t1 in context.MaterialReceiveDetails
+                             join t3 in context.MaterialReceives on t1.MaterialReceiveId equals t3.MaterialReceiveId
+                             join t2 in context.Products on t1.ProductId equals t2.ProductId
+                             join t4 in context.ProductSubCategories on t2.ProductSubCategoryId equals t4.ProductSubCategoryId
+                             join t5 in context.ProductCategories on t4.ProductCategoryId equals t5.ProductCategoryId
+
+
+                             where t1.ProductId == vmInventoryDetails.ProductFK && t1.IsActive == true
+                             select new VmInventoryDetails
+                             {
+                                 ProductFK = t2.ProductId,
+
+                                 Date = t3.ReceivedDate.Value,
+                                 Description = "Challan No:" + t3.ChallanNo ,
+                                 //Description = "Production Reference No " + t3.ReferenceNo,
+                                 Credit = 0,
+                                 Debit = (double)(t1.StockInQty.Value * t1.StockInRate.Value),
+                                 Balance = 0
+                             }).Distinct().ToList();
+
+
+
+            var DataList2 = (from t1 in context.IssueDetailInfoes
+                             join t2 in context.Products on t1.RProductId equals t2.ProductId
+                             join t4 in context.ProductSubCategories on t2.ProductSubCategoryId equals t4.ProductSubCategoryId
+                             join t5 in context.ProductCategories on t4.ProductCategoryId equals t5.ProductCategoryId
+                             join t3 in context.IssueMasterInfoes on t1.IssueMasterId equals t3.IssueMasterId
+
+                             where t1.RProductId == vmInventoryDetails.ProductFK //&& t1.IsActive == true
+                             select new VmInventoryDetails
+                             {
+                                 ProductFK = t2.ProductId,
+
+                                 Date = t3.IssueDate,
+
+
+                                 Description = "Challan No : " + t3.IssueNo,
+
+                                 Credit = t1.RMQ.Value * t1.CostingPrice,
+                                 Debit = 0,
+                                 Balance = 0
+                             }).Distinct().ToList();
+
+           
+            var DataList3 = (from t1 in context.PurchaseReturnDetails
+                             join t2 in context.Products on t1.ProductId equals t2.ProductId
+                             join t4 in context.ProductSubCategories on t2.ProductSubCategoryId equals t4.ProductSubCategoryId
+                             join t5 in context.ProductCategories on t4.ProductCategoryId equals t5.ProductCategoryId
+                             join t3 in context.PurchaseReturns on t1.PurchaseReturnId equals t3.PurchaseReturnId
+
+                             where t1.ProductId == vmInventoryDetails.ProductFK && t1.IsActive == true
+                             select new VmInventoryDetails
+                             {
+                                 ProductFK = t2.ProductId,
+
+                                 Date = t3.ReturnDate,
+                                 Description = "Sale Return No : " + t3.ReturnNo,
+                                 //Debit = 0,
+                                 //Credit = t1.Amount,
+                                 Credit = (decimal)(t1.Qty.Value * t1.COGS),
+                                 Debit = 0,
+                                 Balance = 0
+                             }).Distinct().ToList();
+
+            var DataList = DataList1.Union(DataList2).Union(DataList3).OrderBy(x => x.Date).ToList();
+
+
+            var previuosBalanceTable = (from t in DataList
+                                        where t.Date < vmInventoryDetails.FromDate
+                                        select t.Credit - Convert.ToDecimal(t.Debit)).ToList();
+
+            var countForId = previuosBalanceTable.Count();
+            var previuosBalance = (previuosBalanceTable).DefaultIfEmpty(0).Sum();
+
+            var previuosBalanceTableCredit = (from t in DataList
+                                              where t.Date < vmInventoryDetails.FromDate
+                                              select t.Credit).DefaultIfEmpty(0).Sum();
+
+            var previuosBalanceTableDebit = (from t in DataList
+                                             where t.Date < vmInventoryDetails.FromDate
+                                             select t.Debit).DefaultIfEmpty(0).Sum();
+
+            var sortedV = (from t in DataList
+                           where t.Date >= vmInventoryDetails.FromDate && t.Date <= vmInventoryDetails.ToDate
+                           select new VmInventoryDetails
+                           {
+                               ProductFK = t.ProductFK,
+                               ID = ++countForId,
+                               Date = t.Date,
+                               Description = t.Description,
+                               Credit = t.Credit,
+                               Debit = t.Debit,
+                               Balance = 0
+                           }).Distinct().ToList();
+
+            var product = context.Products.Find(vmInventoryDetails.ProductFK);
+            var productSubCategory = context.ProductSubCategories.Find(product.ProductSubCategoryId);
+            var productCategories = context.ProductCategories.Find(productSubCategory.ProductCategoryId);
+
+            var companies = context.Companies.Find(vmInventoryDetails.CompanyFK);
+
+
+            vmInventoryDetails.Date = vmInventoryDetails.FromDate;
+            vmInventoryDetails.Name = productCategories.Name + " " + productSubCategory.Name + " " + product.ProductName;
+            vmInventoryDetails.Description = "Opening Balance";
+            vmInventoryDetails.Debit = previuosBalanceTableDebit;
+            vmInventoryDetails.Credit = previuosBalanceTableCredit;
+            vmInventoryDetails.Balance = previuosBalance;
+            vmInventoryDetails.CompanyAddress = companies.Address;
+            vmInventoryDetails.CompanyName = companies.Name;
+            vmInventoryDetails.CompanyPhone = companies.Phone;
+            vmInventoryDetails.CompanyEmail = companies.Email;
+            vmInventoryDetails.FromDate = vmInventoryDetails.FromDate;
+            vmInventoryDetails.ToDate = vmInventoryDetails.ToDate;
+
+
+
+            tempList.Add(vmInventoryDetails);
+
+            foreach (var x in sortedV)
+            {
+                x.Balance = previuosBalance += x.Credit - Convert.ToDecimal(x.Debit);// x.Debit - x.Credit;
+                x.Name = productCategories.Name + " " + productSubCategory.Name + " " + product.ProductName;
+                tempList.Add(x);
+            }
+
+
+            vmInventoryDetails.DataList = tempList;
+
+            return vmInventoryDetails;
+        }
+
+       
+
+
+        public async Task<object> GetPromotionalProductById(string prefix, int CompanyId)
+        {
+            var ProductsQ = (from t1 in context.Products
+                                     join t2 in context.ProductSubCategories on t1.ProductSubCategoryId equals t2.ProductSubCategoryId
+                                     join t3 in context.ProductCategories on t2.ProductCategoryId equals t3.ProductCategoryId
+                                     where t1.ProductType == "P" && t1.ProductName.Contains(prefix)
+                                     select new
+                                     {
+                                         ProductId=t1.ProductId,
+                                         ProductCategory=t3.Name, 
+                                         ProductSubCategory=t2.Name,
+                                         ProductName=t1.ProductName,
+                                         CompanyId=CompanyId
+                                     });
+
+            if (CompanyId > 0)
+            {
+                ProductsQ = ProductsQ.Where(x => x.CompanyId == CompanyId);
+            }
+
+            var result = await ProductsQ
+                .Select(x => new
+                {
+                    val = x.ProductId.ToString(),
+                    label = x.ProductCategory + " " + x.ProductSubCategory + " " + x.ProductName
+                })
+                .OrderBy(x => x.label)
+                .Take(50)
+                .ToListAsync();
+
+            return result;
+        }
     }
 }

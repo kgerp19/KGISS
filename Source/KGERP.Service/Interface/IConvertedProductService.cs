@@ -1,4 +1,6 @@
-﻿using KGERP.Service.ServiceModel;
+﻿using KGERP.Service.Configuration;
+using KGERP.Service.ServiceModel;
+using KGERP.Services.Procurement;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -14,5 +16,7 @@ namespace KGERP.Service.Interface
         Task<int> SaveConvertedProduct(ConvertedProductModel model);
         Task<bool> ChangeConvertStatus(int convertedProductId, int companyId, string convertStatus);
         Task<ConvertedProductModel> GetConvertedProductById(int companyId, int convertedProductId);
+        VmInventoryDetails GetLedgerInfoByFinishProduct2(VmInventoryDetails vmInventoryDetails);
+        Task<object> GetPromotionalProductById(string prefix, int CompanyId);
     }
 }

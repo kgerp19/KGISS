@@ -1,12 +1,16 @@
 ﻿
+using KGERP.Service.Configuration;
+using KGERP.Service.Implementation;
 using KGERP.Service.Interface;
 using KGERP.Service.ServiceModel;
+using KGERP.Services.Procurement;
 using KGERP.Utility;
 using PagedList;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using System.Web.Mvc;
+using System.Web.Services.Description;
 
 namespace KGERP.Controllers
 {
@@ -128,6 +132,35 @@ namespace KGERP.Controllers
         {
             bool result = await convertedProductService.ChangeConvertStatus(convertedProductId, companyId, convertStatus);
             return RedirectToAction("ApprovalIndex", new { companyId });
+        }
+
+
+        [HttpGet]
+        public ActionResult WareHouseFinishProductInventoryDetails(int companyId)
+        {
+            VmInventoryDetails vmInventoryDetails = new VmInventoryDetails();
+            vmInventoryDetails.VMCommonProduct = new VMCommonProduct();
+            vmInventoryDetails.FromDate = DateTime.Now.AddDays(-30);
+            vmInventoryDetails.ToDate = DateTime.Now;
+            vmInventoryDetails.CompanyFK = companyId;
+
+
+            return View(vmInventoryDetails);
+        }
+
+        [HttpGet]
+        public async Task<JsonResult> GetPromotionalProductList(string prefix, int CompanyId = 0)
+        {
+            var MaterialReciveDetaislDDL = await convertedProductService.GetPromotionalProductById(prefix, CompanyId);
+            return Json(MaterialReciveDetaislDDL, JsonRequestBehavior.AllowGet);
+        }
+
+
+        [HttpPost]
+        public ActionResult WareHouseFinishProductInventoryDetailsView(VmInventoryDetails vmInventoryDetails)
+        {
+            var vmCommonSupplierLedger = convertedProductService.GetLedgerInfoByFinishProduct2(vmInventoryDetails);
+            return View(vmCommonSupplierLedger);
         }
     }
 }

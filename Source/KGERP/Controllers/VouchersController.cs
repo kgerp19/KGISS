@@ -440,7 +440,7 @@ namespace KGERP.Controllers
             return RedirectToAction(nameof(ManageBankOrCash), new { companyId = vmJournalSlave.CompanyFK, voucherId = vmJournalSlave.VoucherId });
         }
         [HttpPost]
-        
+        [MenuActionPermission(MenuAction.Delete)]
         public async Task<ActionResult> DeleteVoucher(VoucherModel voucherModel)
         {
             if (voucherModel.VoucherId > 0)
@@ -922,6 +922,43 @@ namespace KGERP.Controllers
             return RedirectToAction(nameof(CustomerCollectionVoucherCorporate), new { companyId = vmJournalSlave.CompanyFK, voucherId = vmJournalSlave.VoucherId });
         }
 
+        //[HttpGet]
+        //public async Task<ActionResult> CollectionVoucherList(int companyId, DateTime? fromDate, DateTime? toDate, bool? vStatus, int? voucherTypeId)
+        //{
+        //    if (companyId > 0)
+        //    {
+        //        Session["CompanyId"] = companyId;
+        //    }
+        //    if (fromDate == null)
+        //    {
+        //        fromDate = DateTime.Now.AddMonths(-2);
+        //    }
+
+        //    if (toDate == null)
+        //    {
+        //        toDate = DateTime.Now;
+        //    }
+        //    if (vStatus == null)
+        //    {
+        //        vStatus = true;
+        //    }
+
+        //    VoucherModel voucherModel = new VoucherModel();
+
+        //    var voucherTypes = _accountingService.CRVVoucherTypesDownList(companyId);
+        //    var selectedVoucherTypeId = voucherTypes.FirstOrDefault()?.GetType().GetProperty("Value")?.GetValue(voucherTypes.FirstOrDefault()) ?? 0;
+        //    voucherModel = await _accountingService.GetVouchersList(companyId, fromDate, toDate, vStatus, (int)selectedVoucherTypeId);
+        //    voucherModel.VoucherTypesList = new SelectList(_accountingService.VoucherTypesDownList(companyId), "Value", "Text");
+        //    voucherModel.StrFromDate = fromDate.Value.ToString("yyyy-MM-dd");
+        //    voucherModel.StrToDate = toDate.Value.ToString("yyyy-MM-dd");
+        //    voucherModel.IsSubmit = vStatus;
+
+        //    voucherModel.VoucherTypesList = new SelectList(voucherTypes, "Value", "Text", selectedVoucherTypeId);
+        //    voucherModel.VoucherTypeId = (int)selectedVoucherTypeId;
+
+        //    return View(voucherModel);
+        //}
+
         [HttpGet]
         public async Task<ActionResult> CollectionVoucherList(int companyId, DateTime? fromDate, DateTime? toDate, bool? vStatus, int? voucherTypeId)
         {
@@ -929,32 +966,37 @@ namespace KGERP.Controllers
             {
                 Session["CompanyId"] = companyId;
             }
-            if (fromDate == null)
-            {
-                fromDate = DateTime.Now.AddMonths(-2);
-            }
 
-            if (toDate == null)
-            {
-                toDate = DateTime.Now;
-            }
-            if (vStatus == null)
-            {
-                vStatus = true;
-            }
-
-            VoucherModel voucherModel = new VoucherModel();
+            fromDate = fromDate ?? DateTime.Now.AddMonths(-2);
+            toDate = toDate ?? DateTime.Now;
+            vStatus = vStatus ?? true;
 
             var voucherTypes = _accountingService.CRVVoucherTypesDownList(companyId);
-            var selectedVoucherTypeId = voucherTypes.FirstOrDefault()?.GetType().GetProperty("Value")?.GetValue(voucherTypes.FirstOrDefault()) ?? 0;
-            voucherModel = await _accountingService.GetVouchersList(companyId, fromDate, toDate, vStatus, (int)selectedVoucherTypeId);
-            voucherModel.VoucherTypesList = new SelectList(_accountingService.VoucherTypesDownList(companyId), "Value", "Text");
+
+            int selectedVoucherTypeId;
+
+            if (voucherTypeId.HasValue && voucherTypeId.Value > 0)
+            {
+                // use the value passed from the parameter
+                selectedVoucherTypeId = voucherTypeId.Value;
+            }
+            else
+            {
+                // parameter is null or 0 -> take the first item from the list
+                var firstItem = voucherTypes.FirstOrDefault();
+                var firstValue = firstItem?.GetType().GetProperty("Value")?.GetValue(firstItem);
+
+                selectedVoucherTypeId = firstValue != null ? Convert.ToInt32(firstValue) : 0;
+            }
+
+            VoucherModel voucherModel = await _accountingService.GetVouchersList(
+                companyId, fromDate, toDate, vStatus, selectedVoucherTypeId);
+
             voucherModel.StrFromDate = fromDate.Value.ToString("yyyy-MM-dd");
             voucherModel.StrToDate = toDate.Value.ToString("yyyy-MM-dd");
             voucherModel.IsSubmit = vStatus;
-
             voucherModel.VoucherTypesList = new SelectList(voucherTypes, "Value", "Text", selectedVoucherTypeId);
-            voucherModel.VoucherTypeId = (int)selectedVoucherTypeId;
+            voucherModel.VoucherTypeId = selectedVoucherTypeId;
 
             return View(voucherModel);
         }

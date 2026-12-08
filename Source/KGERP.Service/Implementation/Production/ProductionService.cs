@@ -425,7 +425,7 @@ namespace KGERP.Services.Production
         public async Task<VMProdReferenceSlave> ProdReferenceSlaveGet(int companyId, int prodReferenceId)
         {
             VMProdReferenceSlave vmProdReferenceSlave = new VMProdReferenceSlave();
-            vmProdReferenceSlave = await Task.Run(() => (from t1 in _db.Prod_Reference.Where(x => x.IsActive && x.ProdReferenceId == prodReferenceId && x.CompanyId == companyId)
+            vmProdReferenceSlave = await  (from t1 in _db.Prod_Reference.Where(x => x.IsActive && x.ProdReferenceId == prodReferenceId && x.CompanyId == companyId)
 
                                                          select new VMProdReferenceSlave
                                                          {
@@ -438,9 +438,9 @@ namespace KGERP.Services.Production
                                                              IsSubmitted = t1.IsSubmitted,
 
                                                              Remarks = t1.Remarks
-                                                         }).FirstOrDefault());
+                                                         }).FirstOrDefaultAsync();
 
-            vmProdReferenceSlave.DataListSlave = await Task.Run(() => (from t1 in _db.Prod_ReferenceSlave.Where(x => x.IsActive && x.ProdReferenceId == prodReferenceId && x.CompanyId == companyId)
+            vmProdReferenceSlave.DataListSlave = await (from t1 in _db.Prod_ReferenceSlave.Where(x => x.IsActive && x.ProdReferenceId == prodReferenceId && x.CompanyId == companyId)
                                                                        join t3 in _db.Products.Where(x => x.IsActive) on t1.FProductId equals t3.ProductId
                                                                        join t4 in _db.ProductSubCategories.Where(x => x.IsActive) on t3.ProductSubCategoryId equals t4.ProductSubCategoryId
                                                                        join t5 in _db.ProductCategories.Where(x => x.IsActive) on t4.ProductCategoryId equals t5.ProductCategoryId
@@ -460,10 +460,10 @@ namespace KGERP.Services.Production
                                                                            LotNumber = t1.LotNumber
 
 
-                                                                       }).OrderByDescending(x => x.ProdReferenceSlaveID).AsEnumerable());
+                                                                       }).OrderByDescending(x => x.ProdReferenceSlaveID).ToListAsync();
 
 
-            vmProdReferenceSlave.RowProductConsumeList = (from aaa in _db.Prod_ReferenceSlaveConsumption.Where(x => x.IsActive == true)
+            vmProdReferenceSlave.RowProductConsumeList =await (from aaa in _db.Prod_ReferenceSlaveConsumption.Where(x => x.IsActive == true)
                                                           join fff in _db.Prod_ReferenceSlave.Where(x => x.IsActive == true)
                                                               on aaa.ProdReferenceSlaveID equals fff.ProdReferenceSlaveID
                                                           join bbb in _db.Products on aaa.RProductId equals bbb.ProductId
@@ -494,7 +494,7 @@ namespace KGERP.Services.Production
                                                               LotNumber = aaa.LotNumber
 
 
-                                                          }).OrderBy(x => x.ProdReferenceSlaveConsumptionID).ToList();
+                                                          }).OrderBy(x => x.ProdReferenceSlaveConsumptionID).ToListAsync();
 
 
 
