@@ -1,4 +1,4 @@
-﻿using KGERP.Data.CustomModel;
+using KGERP.Data.CustomModel;
 using KGERP.Data.Models;
 using KGERP.Service.Configuration;
 using KGERP.Service.Implementation.Accounting;
@@ -273,7 +273,9 @@ namespace KGERP.Service.Implementation
                                 where t2.CompanyId == vmJournalSlave.CompanyFK &&
                                       t2.Month == vmJournalSlave.Date.Value.Month &&
                                       t2.Year == vmJournalSlave.Date.Value.Year &&
-                                      t1.ApprovalStatus == 3
+                                      t1.ApprovalStatus == 3 &&
+                                      t2.IsActive == true &&
+                                      t1.IsActive == true
                                 select new
                                 {
                                     ReportApprovalId = t2.ReportApprovalId,
@@ -2775,7 +2777,7 @@ namespace KGERP.Service.Implementation
                         where t2.CompanyId == voucher.CompanyId &&
                               t2.Month == voucher.VoucherDate.Value.Month &&
                               t2.Year == voucher.VoucherDate.Value.Year &&
-                              t1.ApprovalStatus == 3 && t2.IsActive == true
+                              t1.ApprovalStatus == 3 && t2.IsActive == true && t1.IsActive == true
                         orderby t1.ReportApprovalDetail1 descending
                         select new
                         {
@@ -8130,7 +8132,9 @@ namespace KGERP.Service.Implementation
                                                                                    where t2s.CompanyId == t1.CompanyId &&
                                                                                    t2s.Month == t1.VoucherDate.Value.Month &&
                                                                                    t2s.Year == t1.VoucherDate.Value.Year &&
-                                                                                   t1s.ApprovalStatus == 3
+                                                                                   t1s.ApprovalStatus == 3 &&
+                                                                                   t2s.IsActive == true &&
+                                                                                   t1s.IsActive == true
                                                                                    select t2s.ReportApprovalId
                                                                                 ).FirstOrDefault())
                                                           }).OrderByDescending(x => x.VoucherId).AsEnumerable());

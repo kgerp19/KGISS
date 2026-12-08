@@ -1,4 +1,4 @@
-﻿using KGERP.Data.Models;
+using KGERP.Data.Models;
 using KGERP.Service.ServiceModel.Approval_Process_Model;
 using KGERP.Services.Procurement;
 using KGERP.Utility;
@@ -118,11 +118,11 @@ namespace KGERP.Service.Implementation.ApprovalSystemService
                                                        EmployeeId = t3.EmployeeId,
                                                        EmployeeName = t3.SignatoryName,
                                                        CreatedBy = t6.Name,
-                                                       CreatedDate = t1.CreatedDate.Value,
-                                                       Approvdate = t2.ApprovedDate.Value,
+                                                       CreatedDate = t1.CreatedDate ?? DateTime.MinValue,
+                                                       Approvdate = t2.ApprovedDate,
                                                        //StringApprovdate = t2.ApprovedDate.Value.ToShortDateString(),
                                                        OrderNo = t2.SignatoryOrderNo,
-                                                       FrowardId = t2.ForwardedId.Value
+                                                       FrowardId = t2.ForwardedId
                                                    }).OrderBy(x => x.OrderNo).ToListAsync());
 
             return Model;
@@ -300,7 +300,7 @@ namespace KGERP.Service.Implementation.ApprovalSystemService
         public async Task<ApprovalSystemViewModel> ApprovalforEmployeeList(long Employee, int companyId, int Years, int Month)
         {
             ApprovalSystemViewModel Model = new ApprovalSystemViewModel();
-            Model.datalist = await Task.Run(() => (from t1 in context.ReportApprovalDetails.Where(d => d.ApprovalFor == Employee)
+            Model.datalist = await Task.Run(() => (from t1 in context.ReportApprovalDetails.Where(d => d.ApprovalFor == Employee && d.IsActive == true)
                                                    join t2 in context.ReportApprovals.Where(d => d.CompanyId == companyId && d.Month == Month && d.Year == Years && d.IsSubmitted == true) on t1.ReportApprovalId equals t2.ReportApprovalId
                                                    join t3 in context.ReportCategories on t2.ReportCategoryId equals t3.ReportCategoryId
                                                    join t4 in context.Accounting_Signatory on t1.Accounting_SignatoryId equals t4.SignatoryId
@@ -335,7 +335,7 @@ namespace KGERP.Service.Implementation.ApprovalSystemService
         }
         public async Task<ApprovalSystemViewModel> Approvalformanagment(ApprovalSystemViewModel model)
         {
-            model.datalist = await Task.Run(() => (from t1 in context.ReportApprovalDetails.Where(d => d.ApprovalFor == model.SectionEmployeeId)
+            model.datalist = await Task.Run(() => (from t1 in context.ReportApprovalDetails.Where(d => d.ApprovalFor == model.SectionEmployeeId && d.IsActive == true)
                                                    join t2 in context.ReportApprovals.Where(d => d.CompanyId == model.CompanyId && d.Month == model.Month && d.Year == model.Year && d.IsSubmitted == true) on t1.ReportApprovalId equals t2.ReportApprovalId
 
                                                    join t3 in context.ReportCategories on t2.ReportCategoryId equals t3.ReportCategoryId
@@ -371,7 +371,7 @@ namespace KGERP.Service.Implementation.ApprovalSystemService
         }
         public async Task<ApprovalSystemViewModel> AduitApprovalformanagment(ApprovalSystemViewModel model)
         {
-            model.datalist = await Task.Run(() => (from t2 in context.ReportApprovals.Where(d => d.CompanyId == model.CompanyId && d.Month == model.Month && d.Year == model.Year && d.IsSubmitted == true)                                                  
+            model.datalist = await Task.Run(() => (from t2 in context.ReportApprovals.Where(d => d.CompanyId == model.CompanyId && d.Month == model.Month && d.Year == model.Year && d.IsSubmitted == true && context.ReportApprovalDetails.Any(det => det.ReportApprovalId == d.ReportApprovalId && det.IsActive))                                                  
                                                    join t3 in context.ReportCategories on t2.ReportCategoryId equals t3.ReportCategoryId                                                   
                                                    join t5 in context.Employees on t2.CreatedBy equals t5.EmployeeId
                                                    select new ApprovalSystemViewModel
@@ -703,11 +703,11 @@ namespace KGERP.Service.Implementation.ApprovalSystemService
                                                        EmployeeId = t3.EmployeeId,
                                                        EmployeeName = t3.SignatoryName,
                                                        CreatedBy = t6.Name,
-                                                       CreatedDate = t1.CreatedDate.Value,
-                                                       Approvdate = t2.ApprovedDate.Value,
+                                                       CreatedDate = t1.CreatedDate ?? DateTime.MinValue,
+                                                       Approvdate = t2.ApprovedDate,
                                                        //StringApprovdate = t2.ApprovedDate.Value.ToShortDateString(),
                                                        OrderNo = t2.SignatoryOrderNo,
-                                                       FrowardId = t2.ForwardedId.Value,
+                                                       FrowardId = t2.ForwardedId,
                                                        IsFestivalBonus = t1.IsFestivalBonus
                                                    }).OrderBy(x => x.OrderNo).ToListAsync());
 
@@ -751,6 +751,111 @@ namespace KGERP.Service.Implementation.ApprovalSystemService
 
             Model.datalist = datalist;
             return Model;
+        }
+
+        public async Task<ApprovalSystemViewModel> ReportApprovalManageList(int companyId, int year, int month)
+        {
+            ApprovalSystemViewModel model = new ApprovalSystemViewModel
+            {
+                CompanyId = companyId,
+                Year = year,
+                Month = month,
+                HasSearched = true,
+                datalist = new List<ApprovalSystemViewModel>()
+            };
+
+            if (companyId <= 0 || year <= 0 || month <= 0)
+            {
+                return model;
+            }
+
+            model.datalist = await (from t1 in context.ReportApprovals
+                                    where t1.CompanyId == companyId && t1.Year == year && t1.Month == month
+                                    join cat in context.ReportCategories on t1.ReportCategoryId equals cat.ReportCategoryId into catGroup
+                                    from cat in catGroup.DefaultIfEmpty()
+                                    join emp in context.Employees on t1.CreatedBy equals emp.EmployeeId into empGroup
+                                    from emp in empGroup.DefaultIfEmpty()
+                                    join comp in context.Companies on t1.CompanyId equals comp.CompanyId into compGroup
+                                    from comp in compGroup.DefaultIfEmpty()
+                                    orderby t1.ReportCategoryId, t1.CreatedDate descending
+                                    select new ApprovalSystemViewModel
+                                    {
+                                        ReportApprovalId = t1.ReportApprovalId,
+                                        CompanyId = t1.CompanyId ?? companyId,
+                                        CompanyName = comp != null ? comp.Name : string.Empty,
+                                        Year = t1.Year,
+                                        Month = t1.Month,
+                                        ReportCategoryId = t1.ReportCategoryId,
+                                        ReportCategoryName = cat != null ? cat.Name : ("Category #" + t1.ReportCategoryId),
+                                        ReportName = cat != null ? cat.ReportName : string.Empty,
+                                        ReportGroup = cat != null ? cat.ReportGroup : 0,
+                                        FinalStatus = t1.FinalStatus,
+                                        FinalStatusName = t1.FinalStatus == 1 ? "New" : t1.FinalStatus == 2 ? "Pending" : t1.FinalStatus == 3 ? "Approved" : t1.FinalStatus == 4 ? "Rejected" : "Unknown",
+                                        Issubmited = t1.IsSubmitted,
+                                        IsActive = t1.IsActive ?? false,
+                                        CreatedBy = emp != null ? emp.Name : (t1.CreatedBy ?? string.Empty),
+                                        CreatedDate = t1.CreatedDate ?? DateTime.MinValue,
+                                        ModifiedBy = t1.ModifiedBy,
+                                        LastModifiedDate = t1.ModifiedDate,
+                                        DetailCount = context.ReportApprovalDetails.Count(det => det.ReportApprovalId == t1.ReportApprovalId),
+                                        ActiveDetailCount = context.ReportApprovalDetails.Count(det => det.ReportApprovalId == t1.ReportApprovalId && det.IsActive)
+                                    }).ToListAsync();
+
+            return model;
+        }
+
+        public async Task<int> UpdateReportApprovalStatusByPeriod(int companyId, int year, int month, bool isActive)
+        {
+            if (companyId <= 0 || year <= 0 || month <= 0)
+            {
+                return 0;
+            }
+
+            using (var scope = context.Database.BeginTransaction())
+            {
+                try
+                {
+                    var approvals = await context.ReportApprovals
+                        .Where(r => r.CompanyId == companyId && r.Year == year && r.Month == month)
+                        .ToListAsync();
+
+                    if (!approvals.Any())
+                    {
+                        return 0;
+                    }
+
+                    string currentUser = System.Web.HttpContext.Current?.User?.Identity?.Name ?? string.Empty;
+                    DateTime now = DateTime.Now;
+
+                    var approvalIds = approvals.Select(r => r.ReportApprovalId).ToList();
+                    var details = await context.ReportApprovalDetails
+                        .Where(d => d.ReportApprovalId.HasValue && approvalIds.Contains(d.ReportApprovalId.Value))
+                        .ToListAsync();
+
+                    foreach (var approval in approvals)
+                    {
+                        approval.IsActive = isActive;
+                        approval.ModifiedBy = currentUser;
+                        approval.ModifiedDate = now;
+                    }
+
+                    foreach (var detail in details)
+                    {
+                        detail.IsActive = isActive;
+                        detail.ModifiedBy = currentUser;
+                        detail.ModifiedDate = now;
+                    }
+
+                    await context.SaveChangesAsync();
+                    scope.Commit();
+                    return approvals.Count;
+                }
+                catch (Exception)
+                {
+                    scope.Rollback();
+                    return -1;
+                }
+            }
         }
     }
 }

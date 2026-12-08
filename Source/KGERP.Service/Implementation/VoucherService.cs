@@ -1,4 +1,4 @@
-﻿using KGERP.Data.Models;
+using KGERP.Data.Models;
 using KGERP.Service.Interface;
 using KGERP.Service.ServiceModel;
 using KGERP.Utility;
@@ -76,7 +76,9 @@ namespace KGERP.Service.Implementation
                                                                                 where t2s.CompanyId == t1.CompanyId &&
                                                                                 t2s.Month == t1.VoucherDate.Value.Month &&
                                                                                 t2s.Year == t1.VoucherDate.Value.Year &&
-                                                                                t1s.ApprovalStatus == 3
+                                                                                t1s.ApprovalStatus == 3 &&
+                                                                                t2s.IsActive == true &&
+                                                                                t1s.IsActive == true
                                                                                 select t2s.ReportApprovalId
                                                                                 ).FirstOrDefault())
 
@@ -117,7 +119,9 @@ namespace KGERP.Service.Implementation
                                                                                    where t2s.CompanyId == t1.CompanyId &&
                                                                                    t2s.Month == t1.VoucherDate.Value.Month &&
                                                                                    t2s.Year == t1.VoucherDate.Value.Year &&
-                                                                                   t1s.ApprovalStatus == 3
+                                                                                   t1s.ApprovalStatus == 3 &&
+                                                                                   t2s.IsActive == true &&
+                                                                                   t1s.IsActive == true
                                                                                    select t2s.ReportApprovalId
                                                                                 ).FirstOrDefault())
 
@@ -158,7 +162,9 @@ namespace KGERP.Service.Implementation
                                                                                    where t2s.CompanyId == t1.CompanyId &&
                                                                                    t2s.Month == t1.VoucherDate.Value.Month &&
                                                                                    t2s.Year == t1.VoucherDate.Value.Year &&
-                                                                                   t1s.ApprovalStatus == 3
+                                                                                   t1s.ApprovalStatus == 3 &&
+                                                                                   t2s.IsActive == true &&
+                                                                                   t1s.IsActive == true
                                                                                    select t2s.ReportApprovalId
                                                                                 ).FirstOrDefault())
 

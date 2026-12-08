@@ -1,4 +1,4 @@
-﻿using KGERP.Service.ServiceModel;
+using KGERP.Service.ServiceModel;
 using KGERP.Service.ServiceModel.Approval_Process_Model;
 using KGERP.Utility;
 using System;
@@ -30,6 +30,8 @@ namespace KGERP.Service.Implementation.ApprovalSystemService
         Task<ApprovalSystemViewModel> AccStatusChange(ApprovalSystemViewModel model);
         Task<ApprovalSystemViewModel> SalarySheetAccStatusChange(ApprovalSystemViewModel model);
         Task<long> ApprovalDelete(long id);
+        Task<ApprovalSystemViewModel> ReportApprovalManageList(int companyId, int year, int month);
+        Task<int> UpdateReportApprovalStatusByPeriod(int companyId, int year, int month, bool isActive);
         Task<List<SelectDDLModel>> ReportcatagoryLit(int companyId);
         List<SelectModel> YearsListLit();
     }

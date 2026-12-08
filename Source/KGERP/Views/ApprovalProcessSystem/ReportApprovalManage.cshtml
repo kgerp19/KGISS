@@ -1,0 +1,884 @@
+@model KGERP.Service.ServiceModel.Approval_Process_Model.ApprovalSystemViewModel
+@using KGERP.Utility
+@{
+    ViewBag.Title = "Report Approval Manage";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    var records = Model.datalist ?? new List<KGERP.Service.ServiceModel.Approval_Process_Model.ApprovalSystemViewModel>();
+    int totalCount = records.Count;
+    int activeCount = records.Count(x => x.IsActive);
+    int inactiveCount = records.Count(x => !x.IsActive);
+    int totalDetails = records.Sum(x => x.DetailCount);
+    int activeDetails = records.Sum(x => x.ActiveDetailCount);
+    string selectedMonthName = Model.Month > 0 && Enum.IsDefined(typeof(MonthList), Model.Month)
+        ? ((MonthList)Model.Month).ToString()
+        : "-";
+    string selectedCompanyName = !string.IsNullOrEmpty(Model.CompanyName) ? Model.CompanyName : "Selected Company";
+}
+
+<style>
+    .ram-page {
+        padding: 15px 15px 30px 15px;
+    }
+
+    .ram-header-card {
+        background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+        color: #ffffff;
+        border-radius: 8px;
+        padding: 18px 24px;
+        margin-bottom: 18px;
+        box-shadow: 0 4px 12px rgba(30, 60, 114, 0.18);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+    }
+
+    .ram-header-title {
+        margin: 0;
+        font-size: 22px;
+        font-weight: 700;
+        letter-spacing: 0.2px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .ram-header-subtitle {
+        margin: 4px 0 0 0;
+        font-size: 13px;
+        color: rgba(255, 255, 255, 0.85);
+    }
+
+    .ram-period-pill {
+        background: rgba(255, 255, 255, 0.16);
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        border-radius: 20px;
+        padding: 6px 14px;
+        font-size: 13px;
+        font-weight: 600;
+        color: #fff;
+        white-space: nowrap;
+    }
+
+    .ram-card {
+        background: #ffffff;
+        border: 1px solid #e3e8ef;
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+        margin-bottom: 18px;
+        overflow: hidden;
+    }
+
+    .ram-card-header {
+        background: #f8fafc;
+        border-bottom: 1px solid #e3e8ef;
+        padding: 13px 20px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    .ram-card-title {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 700;
+        color: #1e293b;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .ram-card-body {
+        padding: 20px;
+    }
+
+    .ram-filter-label {
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+        color: #475569;
+        margin-bottom: 6px;
+        display: block;
+    }
+
+    .ram-filter-actions {
+        display: flex;
+        align-items: flex-end;
+        gap: 8px;
+        padding-top: 22px;
+    }
+
+    .ram-btn-search {
+        background: #2563eb;
+        border: 1px solid #2563eb;
+        color: #fff;
+        font-weight: 600;
+        height: 38px;
+        padding: 0 18px;
+        border-radius: 5px;
+        transition: all 0.15s ease;
+    }
+
+    .ram-btn-search:hover, .ram-btn-search:focus {
+        background: #1d4ed8;
+        border-color: #1d4ed8;
+        color: #fff;
+    }
+
+    .ram-btn-reset {
+        background: #fff;
+        border: 1px solid #cbd5e1;
+        color: #475569;
+        font-weight: 600;
+        height: 38px;
+        padding: 0 14px;
+        border-radius: 5px;
+        line-height: 36px;
+    }
+
+    .ram-btn-reset:hover {
+        background: #f1f5f9;
+        color: #1e293b;
+        text-decoration: none;
+    }
+
+    .ram-summary-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 14px;
+        margin-bottom: 18px;
+    }
+
+    .ram-stat-box {
+        background: #ffffff;
+        border: 1px solid #e3e8ef;
+        border-left: 4px solid #2563eb;
+        border-radius: 7px;
+        padding: 14px 16px;
+        box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+    }
+
+    .ram-stat-box.is-active-box { border-left-color: #16a34a; }
+    .ram-stat-box.is-inactive-box { border-left-color: #dc2626; }
+    .ram-stat-box.is-detail-box { border-left-color: #0891b2; }
+
+    .ram-stat-label {
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+        color: #64748b;
+        margin-bottom: 4px;
+    }
+
+    .ram-stat-value {
+        font-size: 22px;
+        font-weight: 700;
+        color: #0f172a;
+        line-height: 1.2;
+    }
+
+    .ram-scope-banner {
+        background: #eff6ff;
+        border: 1px solid #bfdbfe;
+        border-radius: 6px;
+        padding: 12px 16px;
+        margin-bottom: 16px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+    }
+
+    .ram-scope-text {
+        color: #1e40af;
+        font-size: 13px;
+        margin: 0;
+    }
+
+    .ram-table {
+        width: 100%;
+        margin-bottom: 0;
+    }
+
+    .ram-table thead th {
+        background: #1e293b;
+        color: #f8fafc;
+        font-size: 12px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.35px;
+        padding: 11px 10px !important;
+        border-bottom: none !important;
+        white-space: nowrap;
+    }
+
+    .ram-table tbody td {
+        padding: 11px 10px !important;
+        vertical-align: middle !important;
+        font-size: 13px;
+        color: #334155;
+        border-top: 1px solid #eef2f6 !important;
+    }
+
+    .ram-table tbody tr:hover {
+        background: #f8fafc;
+    }
+
+    .ram-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 14px;
+        font-size: 11.5px;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .ram-pill-active {
+        background: #dcfce7;
+        color: #166534;
+        border: 1px solid #bbf7d0;
+    }
+
+    .ram-pill-inactive {
+        background: #fee2e2;
+        color: #991b1b;
+        border: 1px solid #fecaca;
+    }
+
+    .ram-pill-new { background: #e0f2fe; color: #075985; }
+    .ram-pill-pending { background: #fef3c7; color: #92400e; }
+    .ram-pill-approved { background: #dcfce7; color: #166534; }
+    .ram-pill-rejected { background: #fee2e2; color: #991b1b; }
+    .ram-pill-submitted { background: #d1fae5; color: #065f46; }
+    .ram-pill-draft { background: #f1f5f9; color: #475569; }
+
+    .ram-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        display: inline-block;
+    }
+
+    .ram-dot-active { background: #16a34a; }
+    .ram-dot-inactive { background: #dc2626; }
+
+    .ram-action-group {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .ram-btn-activate {
+        background: #16a34a;
+        border-color: #16a34a;
+        color: #fff;
+        font-weight: 600;
+        border-radius: 4px;
+    }
+
+    .ram-btn-activate:hover, .ram-btn-activate:focus {
+        background: #15803d;
+        border-color: #15803d;
+        color: #fff;
+    }
+
+    .ram-btn-inactivate {
+        background: #dc2626;
+        border-color: #dc2626;
+        color: #fff;
+        font-weight: 600;
+        border-radius: 4px;
+    }
+
+    .ram-btn-inactivate:hover, .ram-btn-inactivate:focus {
+        background: #b91c1c;
+        border-color: #b91c1c;
+        color: #fff;
+    }
+
+    .ram-empty-state {
+        text-align: center;
+        padding: 48px 20px;
+        color: #64748b;
+    }
+
+    .ram-empty-icon {
+        font-size: 42px;
+        color: #cbd5e1;
+        margin-bottom: 12px;
+    }
+
+    .select2-container--default .select2-selection--single {
+        height: 38px !important;
+        border: 1px solid #cbd5e1 !important;
+        border-radius: 5px !important;
+        padding: 4px 10px !important;
+    }
+
+    .select2-container--default .select2-selection--single .select2-selection__arrow {
+        height: 36px !important;
+    }
+
+    .ram-form-control {
+        height: 38px !important;
+        border: 1px solid #cbd5e1 !important;
+        border-radius: 5px !important;
+        box-shadow: none !important;
+    }
+
+    .ram-subtext {
+        display: block;
+        font-size: 11.5px;
+        color: #64748b;
+        margin-top: 2px;
+    }
+</style>
+
+<div class="ram-page">
+    <div class="ram-header-card">
+        <div>
+            <h2 class="ram-header-title">
+                <i class="fa fa-sliders"></i>
+                Report Approval Manage
+            </h2>
+            <p class="ram-header-subtitle">
+                Filter monthly financial report approvals by Company, Month, and Year, then activate or inactivate the entire period.
+            </p>
+        </div>
+        @if (Model.HasSearched && Model.CompanyId > 0)
+        {
+            <div class="ram-period-pill">
+                <i class="fa fa-building-o"></i> @selectedCompanyName &nbsp;|&nbsp;
+                <i class="fa fa-calendar"></i> @selectedMonthName @Model.Year
+            </div>
+        }
+    </div>
+
+    <!-- Filter Card -->
+    <div class="ram-card">
+        <div class="ram-card-header">
+            <h3 class="ram-card-title">
+                <i class="fa fa-filter text-primary"></i>
+                Search Filter
+            </h3>
+            <span class="text-muted" style="font-size: 12px;">
+                Select Company, Month, and Year to view matching approvals
+            </span>
+        </div>
+        <div class="ram-card-body">
+            @using (Html.BeginForm("ReportApprovalManage", "ApprovalProcessSystem", FormMethod.Get, new { id = "ramFilterForm" }))
+            {
+                <div class="row">
+                    <div class="col-md-4 col-sm-6">
+                        <div class="form-group">
+                            <label class="ram-filter-label" for="filterCompanyId">
+                                Company <span class="text-danger">*</span>
+                            </label>
+                            @Html.DropDownList("companyId",
+                                new SelectList(Model.Companies ?? new List<SelectModel>(), "Value", "Text", Model.CompanyId),
+                                "--- Select Company ---",
+                                new { id = "filterCompanyId", @class = "form-control searchingDropdown ram-form-control", style = "width: 100%;", required = "required" })
+                        </div>
+                    </div>
+
+                    <div class="col-md-3 col-sm-6">
+                        <div class="form-group">
+                            <label class="ram-filter-label" for="filterMonth">
+                                Month <span class="text-danger">*</span>
+                            </label>
+                            @Html.DropDownList("month",
+                                new SelectList(BaseFunctionalities.GetEnumList<MonthList>(), "Value", "Text", Model.Month),
+                                "--- Select Month ---",
+                                new { id = "filterMonth", @class = "form-control searchingDropdown ram-form-control", style = "width: 100%;", required = "required" })
+                        </div>
+                    </div>
+
+                    <div class="col-md-2 col-sm-6">
+                        <div class="form-group">
+                            <label class="ram-filter-label" for="filterYear">
+                                Year <span class="text-danger">*</span>
+                            </label>
+                            @Html.DropDownList("year",
+                                new SelectList(Model.YearsList ?? new List<SelectModel>(), "Value", "Text", Model.Year),
+                                "--- Select Year ---",
+                                new { id = "filterYear", @class = "form-control searchingDropdown ram-form-control", style = "width: 100%;", required = "required" })
+                        </div>
+                    </div>
+
+                    <div class="col-md-3 col-sm-6">
+                        <div class="ram-filter-actions">
+                            <button type="submit" class="btn ram-btn-search">
+                                <i class="fa fa-search"></i> Search
+                            </button>
+                            <a href="@Url.Action("ReportApprovalManage", "ApprovalProcessSystem")" class="btn ram-btn-reset">
+                                <i class="fa fa-refresh"></i> Reset
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    @if (Model.HasSearched && Model.CompanyId > 0)
+    {
+        if (totalCount > 0)
+        {
+            <!-- KPI Summary Strip -->
+            <div class="ram-summary-grid">
+                <div class="ram-stat-box">
+                    <div class="ram-stat-label">Total Report Approvals</div>
+                    <div class="ram-stat-value">@totalCount</div>
+                </div>
+                <div class="ram-stat-box is-active-box">
+                    <div class="ram-stat-label">Active Approvals</div>
+                    <div class="ram-stat-value text-success">@activeCount</div>
+                </div>
+                <div class="ram-stat-box is-inactive-box">
+                    <div class="ram-stat-label">Inactive Approvals</div>
+                    <div class="ram-stat-value text-danger">@inactiveCount</div>
+                </div>
+                <div class="ram-stat-box is-detail-box">
+                    <div class="ram-stat-label">Active Signatory Details</div>
+                    <div class="ram-stat-value">@activeDetails / @totalDetails</div>
+                </div>
+            </div>
+
+            <!-- Period-Wide Action Notice -->
+            <div class="ram-scope-banner">
+                <p class="ram-scope-text">
+                    <i class="fa fa-info-circle"></i>
+                    <strong>Period-Wide Action:</strong> Clicking <strong>Active</strong> or <strong>Inactive</strong> (from any row or the quick buttons) updates
+                    <strong>all @totalCount Report Approval(s)</strong> and <strong>@totalDetails Signatory Detail(s)</strong> for
+                    <strong>@selectedCompanyName</strong>  <strong>@selectedMonthName @Model.Year</strong>.
+                </p>
+                <div class="ram-action-group">
+                    <button type="button"
+                            class="btn btn-sm ram-btn-activate"
+                            onclick="confirmPeriodToggle(true)">
+                        <i class="fa fa-check-circle"></i> Active All (@selectedMonthName @Model.Year)
+                    </button>
+                    <button type="button"
+                            class="btn btn-sm ram-btn-inactivate"
+                            onclick="confirmPeriodToggle(false)">
+                        <i class="fa fa-ban"></i> Inactive All (@selectedMonthName @Model.Year)
+                    </button>
+                </div>
+            </div>
+        }
+
+        <!-- Results Table Card -->
+        <div class="ram-card">
+            <div class="ram-card-header">
+                <h3 class="ram-card-title">
+                    <i class="fa fa-list-alt text-primary"></i>
+                    Report Approval List
+                    <span class="badge" style="background:#e2e8f0; color:#1e293b;">@totalCount</span>
+                </h3>
+                <span class="text-muted" style="font-size: 12px;">
+                    @selectedCompanyName &bull; @selectedMonthName @Model.Year
+                </span>
+            </div>
+
+            @if (totalCount > 0)
+            {
+                <div class="ram-card-body" style="padding: 0;">
+                    <div class="table-responsive">
+                        <table id="ramApprovalTable" class="table table-hover ram-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 50px;" class="text-center">#</th>
+                                    <th>Report Category</th>
+                                    <th>Period</th>
+                                    <th>Submission</th>
+                                    <th>Approval Status</th>
+                                    <th class="text-center">Signatories</th>
+                                    <th class="text-center">Active Status</th>
+                                    <th>Created / Modified</th>
+                                    <th class="text-right" style="min-width: 190px;">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @{ int sl = 0; }
+                                @foreach (var item in records)
+                                {
+                                    <tr>
+                                        <td class="text-center"><strong>@(++sl)</strong></td>
+                                        <td>
+                                            <strong>@item.ReportCategoryName</strong>
+                                            @if (!string.IsNullOrEmpty(item.ReportName))
+                                            {
+                                                <span class="ram-subtext"><i class="fa fa-file-text-o"></i> @item.ReportName</span>
+                                            }
+                                        </td>
+                                        <td>
+                                            @((MonthList)item.Month), @item.Year
+                                        </td>
+                                        <td>
+                                            @if (item.Issubmited)
+                                            {
+                                                <span class="ram-pill ram-pill-submitted">
+                                                    <i class="fa fa-check"></i> Submitted
+                                                </span>
+                                            }
+                                            else
+                                            {
+                                                <span class="ram-pill ram-pill-draft">
+                                                    <i class="fa fa-clock-o"></i> Not Submitted
+                                                </span>
+                                            }
+                                        </td>
+                                        <td>
+                                            @if (item.FinalStatus == 1)
+                                            {
+                                                <span class="ram-pill ram-pill-new">New</span>
+                                            }
+                                            else if (item.FinalStatus == 2)
+                                            {
+                                                <span class="ram-pill ram-pill-pending">Pending</span>
+                                            }
+                                            else if (item.FinalStatus == 3)
+                                            {
+                                                <span class="ram-pill ram-pill-approved">Approved</span>
+                                            }
+                                            else if (item.FinalStatus == 4)
+                                            {
+                                                <span class="ram-pill ram-pill-rejected">Rejected</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="ram-pill ram-pill-draft">@item.FinalStatusName</span>
+                                            }
+                                        </td>
+                                        <td class="text-center">
+                                            <button type="button"
+                                                    class="btn btn-xs btn-default"
+                                                    title="View Signatory Details"
+                                                    onclick="viewSignatoryDetails(@item.ReportApprovalId, '@HttpUtility.JavaScriptStringEncode(item.ReportCategoryName)')">
+                                                <i class="fa fa-users text-info"></i>
+                                                @item.ActiveDetailCount / @item.DetailCount
+                                            </button>
+                                        </td>
+                                        <td class="text-center">
+                                            @if (item.IsActive)
+                                            {
+                                                <span class="ram-pill ram-pill-active">
+                                                    <span class="ram-dot ram-dot-active"></span> Active
+                                                </span>
+                                            }
+                                            else
+                                            {
+                                                <span class="ram-pill ram-pill-inactive">
+                                                    <span class="ram-dot ram-dot-inactive"></span> Inactive
+                                                </span>
+                                            }
+                                        </td>
+                                        <td>
+                                            <span>@item.CreatedBy</span>
+                                            @if (item.CreatedDate > DateTime.MinValue)
+                                            {
+                                                <span class="ram-subtext">Created: @item.CreatedDate.ToString("dd/MM/yyyy")</span>
+                                            }
+                                            @if (item.LastModifiedDate.HasValue)
+                                            {
+                                                <span class="ram-subtext">
+                                                    Updated: @item.LastModifiedDate.Value.ToString("dd/MM/yyyy HH:mm")
+                                                    @if (!string.IsNullOrEmpty(item.ModifiedBy))
+                                                    {
+                                                        <text>(@item.ModifiedBy)</text>
+                                                    }
+                                                </span>
+                                            }
+                                        </td>
+                                        <td class="text-right">
+                                            <div class="ram-action-group">
+                                                @if (item.IsActive)
+                                                {
+                                                    <button type="button"
+                                                            class="btn btn-xs ram-btn-inactivate"
+                                                            onclick="confirmPeriodToggle(false)"
+                                                            title="Set all @selectedMonthName @Model.Year approvals for @selectedCompanyName to Inactive">
+                                                        <i class="fa fa-ban"></i> Inactive
+                                                    </button>
+                                                }
+                                                else
+                                                {
+                                                    <button type="button"
+                                                            class="btn btn-xs ram-btn-activate"
+                                                            onclick="confirmPeriodToggle(true)"
+                                                            title="Set all @selectedMonthName @Model.Year approvals for @selectedCompanyName to Active">
+                                                        <i class="fa fa-check-circle"></i> Active
+                                                    </button>
+                                                }
+
+                                                <button type="button"
+                                                        class="btn btn-xs btn-info"
+                                                        title="View Signatory Timeline"
+                                                        onclick="viewSignatoryDetails(@item.ReportApprovalId, '@HttpUtility.JavaScriptStringEncode(item.ReportCategoryName)')">
+                                                    <i class="fa fa-eye"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="ram-empty-state">
+                    <div class="ram-empty-icon"><i class="fa fa-folder-open-o"></i></div>
+                    <h4 style="color:#334155; font-weight:600;">No Report Approvals Found</h4>
+                    <p style="margin-bottom:0;">
+                        There are no report approval records for <strong>@selectedCompanyName</strong> in <strong>@selectedMonthName @Model.Year</strong>.
+                    </p>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="ram-card">
+            <div class="ram-empty-state">
+                <div class="ram-empty-icon"><i class="fa fa-search"></i></div>
+                <h4 style="color:#334155; font-weight:600;">Select Company, Month, and Year</h4>
+                <p style="margin-bottom:0;">
+                    Use the filter panel above and click <strong>Search</strong> to load report approvals for management.
+                </p>
+            </div>
+        </div>
+    }
+</div>
+
+@using (Html.BeginForm(null, null, FormMethod.Post, new { id = "ramAntiForgeryForm", style = "display:none;" }))
+{
+    @Html.AntiForgeryToken()
+}
+
+<!-- Period Toggle Confirmation Modal -->
+<div class="modal fade" id="ramConfirmModal" tabindex="-1" role="dialog" aria-labelledby="ramConfirmTitle">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content" style="border-radius: 8px; overflow: hidden;">
+            <div class="modal-header" id="ramConfirmHeader" style="color: #fff;">
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close" style="color:#fff; opacity:0.9;">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+                <h4 class="modal-title" id="ramConfirmTitle">Confirm Status Change</h4>
+            </div>
+            <div class="modal-body" style="padding: 20px;">
+                <p id="ramConfirmMessage" style="font-size: 14px; color: #334155; margin-bottom: 12px;"></p>
+                <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:12px 14px; font-size:13px; color:#475569;">
+                    <div><strong>Company:</strong> @selectedCompanyName</div>
+                    <div><strong>Period:</strong> @selectedMonthName @Model.Year</div>
+                    <div><strong>Scope:</strong> All @totalCount Report Approval(s) &amp; @totalDetails Signatory Detail(s)</div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default" data-dismiss="modal">Cancel</button>
+                <button type="button" class="btn" id="ramConfirmExecuteBtn" onclick="executePeriodToggle()">
+                    Confirm
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Signatory Timeline Modal -->
+<div class="modal fade" id="ramSignatoryModal" tabindex="-1" role="dialog" aria-labelledby="ramSignatoryModalTitle">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content" style="border-radius: 8px; overflow: hidden;">
+            <div class="modal-header" style="background: #1e293b; color: #fff;">
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close" style="color:#fff; opacity:0.9;">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+                <h4 class="modal-title" id="ramSignatoryModalTitle">Signatory Approval Details</h4>
+            </div>
+            <div class="modal-body">
+                <div class="table-responsive">
+                    <table class="table table-bordered table-striped" style="margin-bottom: 0;">
+                        <thead>
+                            <tr style="background:#f1f5f9;">
+                                <th style="width: 50px;">Sl</th>
+                                <th>Authorized Signatory</th>
+                                <th>Order</th>
+                                <th>Approved Date</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ramSignatoryBody"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        var ramState = {
+            companyId: @Model.CompanyId,
+            month: @Model.Month,
+            year: @Model.Year,
+            totalCount: @totalCount,
+            pendingTargetState: null
+        };
+
+        $(function () {
+            if ($.fn.DataTable && $('#ramApprovalTable').length) {
+                $('#ramApprovalTable').DataTable({
+                    pageLength: 25,
+                    ordering: true,
+                    autoWidth: false,
+                    language: {
+                        search: "Filter table:",
+                        emptyTable: "No report approvals found."
+                    }
+                });
+            }
+        });
+
+        function confirmPeriodToggle(targetActive) {
+            if (!ramState.companyId || !ramState.month || !ramState.year) {
+                toastr.warning('Please search by Company, Month, and Year first.');
+                return;
+            }
+
+            ramState.pendingTargetState = targetActive;
+
+            var $header = $('#ramConfirmHeader');
+            var $btn = $('#ramConfirmExecuteBtn');
+
+            if (targetActive) {
+                $header.css('background', '#16a34a');
+                $('#ramConfirmTitle').html('<i class="fa fa-check-circle"></i> Activate Report Approvals');
+                $('#ramConfirmMessage').html(
+                    'Are you sure you want to <strong>ACTIVATE</strong> all report approvals and signatory details for this period?'
+                );
+                $btn.removeClass('btn-danger').addClass('btn-success').html('<i class="fa fa-check"></i> Yes, Activate All');
+            } else {
+                $header.css('background', '#dc2626');
+                $('#ramConfirmTitle').html('<i class="fa fa-ban"></i> Inactivate Report Approvals');
+                $('#ramConfirmMessage').html(
+                    'Are you sure you want to <strong>INACTIVATE</strong> all report approvals and signatory details for this period?'
+                );
+                $btn.removeClass('btn-success').addClass('btn-danger').html('<i class="fa fa-ban"></i> Yes, Inactivate All');
+            }
+
+            $('#ramConfirmModal').modal('show');
+        }
+
+        function executePeriodToggle() {
+            if (ramState.pendingTargetState === null) return;
+
+            var $btn = $('#ramConfirmExecuteBtn');
+            var originalHtml = $btn.html();
+            $btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> Updating...');
+
+            var token = $('#ramAntiForgeryForm input[name="__RequestVerificationToken"]').val();
+
+            $.ajax({
+                type: 'POST',
+                url: '@Url.Action("ToggleReportApprovalStatus", "ApprovalProcessSystem")',
+                dataType: 'json',
+                data: {
+                    __RequestVerificationToken: token,
+                    companyId: ramState.companyId,
+                    year: ramState.year,
+                    month: ramState.month,
+                    isActive: ramState.pendingTargetState
+                },
+                success: function (res) {
+                    if (res && res.success) {
+                        $('#ramConfirmModal').modal('hide');
+                        toastr.success(res.message);
+                        setTimeout(function () {
+                            window.location.href = '@Url.Action("ReportApprovalManage", "ApprovalProcessSystem")'
+                                + '?companyId=' + encodeURIComponent(ramState.companyId)
+                                + '&month=' + encodeURIComponent(ramState.month)
+                                + '&year=' + encodeURIComponent(ramState.year);
+                        }, 600);
+                    } else {
+                        $btn.prop('disabled', false).html(originalHtml);
+                        toastr.error(res && res.message ? res.message : 'Unable to update report approvals.');
+                    }
+                },
+                error: function () {
+                    $btn.prop('disabled', false).html(originalHtml);
+                    toastr.error('Request failed. Please try again.');
+                }
+            });
+        }
+
+        function viewSignatoryDetails(approvalId, categoryName) {
+            $('#ramSignatoryModalTitle').html(
+                '<i class="fa fa-users"></i> ' + $('<div>').text(categoryName).html() + ' &mdash; Signatories'
+            );
+            $('#ramSignatoryBody').html('<tr><td colspan="5" class="text-center"><i class="fa fa-spinner fa-spin"></i> Loading...</td></tr>');
+            $('#ramSignatoryModal').modal('show');
+
+            $.ajax({
+                type: 'GET',
+                url: '@Url.Action("ApprovalSignotory", "ApprovalProcessSystem")',
+                dataType: 'json',
+                data: { approvalId: approvalId },
+                success: function (data) {
+                    var rows = '';
+                    var list = (data && data.datalist) ? data.datalist : [];
+                    if (!list.length) {
+                        rows = '<tr><td colspan="5" class="text-center text-muted">No signatory records found.</td></tr>';
+                    } else {
+                        $.each(list, function (idx, item) {
+                            var isCurrent = (item.OrderNo === item.FrowardId && item.ApprovalStatus === 2);
+                            var rowStyle = isCurrent ? ' style="background-color: #fef9c3;"' : '';
+                            var dateText = item.Approvdate ? formatMvcDate(item.Approvdate) : '<span class="text-muted">---</span>';
+                            var statusBadge = renderApprovalStatusBadge(item.ApprovalStatus, item.ApprovalStatusName);
+
+                            rows += '<tr' + rowStyle + '>';
+                            rows += '<td>' + (idx + 1) + '</td>';
+                            rows += '<td>' + $('<div>').text(item.EmployeeName || '').html() + '</td>';
+                            rows += '<td>' + item.OrderNo + '</td>';
+                            rows += '<td>' + dateText + '</td>';
+                            rows += '<td>' + statusBadge + '</td>';
+                            rows += '</tr>';
+                        });
+                    }
+                    $('#ramSignatoryBody').html(rows);
+                },
+                error: function () {
+                    $('#ramSignatoryBody').html('<tr><td colspan="5" class="text-center text-danger">Failed to load signatory details.</td></tr>');
+                }
+            });
+        }
+
+        function renderApprovalStatusBadge(status, statusName) {
+            if (status === 3) return '<span class="ram-pill ram-pill-approved">Approved</span>';
+            if (status === 2) return '<span class="ram-pill ram-pill-pending">Pending</span>';
+            if (status === 4) return '<span class="ram-pill ram-pill-rejected">Rejected</span>';
+            return '<span class="ram-pill ram-pill-draft">' + $('<div>').text(statusName || 'Waiting').html() + '</span>';
+        }
+
+        function formatMvcDate(val) {
+            if (!val) return '';
+            var match = /Date\((\d+)\)/.exec(val);
+            var dt = match ? new Date(parseInt(match[1], 10)) : new Date(val);
+            if (isNaN(dt.getTime())) return '';
+            var d = ('0' + dt.getDate()).slice(-2);
+            var m = ('0' + (dt.getMonth() + 1)).slice(-2);
+            return d + '-' + m + '-' + dt.getFullYear();
+        }
+    </script>
+}

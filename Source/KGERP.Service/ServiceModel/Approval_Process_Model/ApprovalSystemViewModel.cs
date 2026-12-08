@@ -1,4 +1,4 @@
-﻿using KGERP.Utility;
+using KGERP.Utility;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -37,10 +37,15 @@ namespace KGERP.Service.ServiceModel.Approval_Process_Model
         public bool Issubmited { get; set; }
         public DateTime CreatedDate { get; set; }
         public string ModifiedBy { get; set; }
-        public DateTime ModifiedDate { get; set; }       
-        public DateTime? Approvdate { get; set; }       
+        public DateTime ModifiedDate { get; set; }
+        public DateTime? LastModifiedDate { get; set; }
+        public DateTime? Approvdate { get; set; }
         public string StringApprovdate { get; set; }
         public bool IsFestivalBonus { get; set; }
+        public bool IsActive { get; set; }
+        public int DetailCount { get; set; }
+        public int ActiveDetailCount { get; set; }
+        public bool HasSearched { get; set; }
         public List<ApprovalSystemViewModel> datalist { get; set; }
         public List<SelectDDLModel> reportCatagoryList { get; set; }
         public List<SelectModel> YearsList { get; set; }

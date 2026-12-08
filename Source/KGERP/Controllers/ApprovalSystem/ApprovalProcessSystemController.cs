@@ -1,4 +1,4 @@
-﻿using DocumentFormat.OpenXml.Bibliography;
+using DocumentFormat.OpenXml.Bibliography;
 using DocumentFormat.OpenXml.Drawing.Charts;
 using DocumentFormat.OpenXml.EMMA;
 using DocumentFormat.OpenXml.Office2010.Excel;
@@ -234,6 +234,88 @@ namespace KGERP.Controllers.ApprovalSystem
             model2.ActionId = 0;
             model2.ActionId = 0;
             return RedirectToAction("AccountingApproval", new { companyId = model2.CompanyId, month = model2.Month, year = model2.Year, actionId = 0 });
+        }
+
+        [HttpGet]
+        public async Task<ActionResult> ReportApprovalManage(int companyId = 0, int month = 0, int year = 0)
+        {
+            if (companyId <= 0 && Session["CompanyId"] != null)
+            {
+                int.TryParse(Session["CompanyId"].ToString(), out companyId);
+            }
+
+            if (month <= 0 || year <= 0)
+            {
+                DateTime defaultPeriod = DateTime.Now.AddMonths(-1);
+                if (month <= 0) month = defaultPeriod.Month;
+                if (year <= 0) year = defaultPeriod.Year;
+            }
+
+            ApprovalSystemViewModel model = companyId > 0
+                ? await _Service.ReportApprovalManageList(companyId, year, month)
+                : new ApprovalSystemViewModel
+                {
+                    CompanyId = companyId,
+                    Year = year,
+                    Month = month,
+                    HasSearched = false,
+                    datalist = new List<ApprovalSystemViewModel>()
+                };
+
+            model.Companies = _companyService.GetAllCompanySelectModels();
+            model.YearsList = _Service.YearsListLit();
+            if (companyId > 0)
+            {
+                var company = _companyService.GetCompany(companyId);
+                model.CompanyName = company != null ? company.Name : string.Empty;
+            }
+
+            return View(model);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> ToggleReportApprovalStatus(int companyId, int year, int month, bool isActive)
+        {
+            if (companyId <= 0 || year <= 0 || month <= 0)
+            {
+                return Json(new
+                {
+                    success = false,
+                    message = "Please select a valid Company, Month, and Year."
+                });
+            }
+
+            int updatedCount = await _Service.UpdateReportApprovalStatusByPeriod(companyId, year, month, isActive);
+            if (updatedCount > 0)
+            {
+                string monthName = Enum.IsDefined(typeof(MonthList), month)
+                    ? ((MonthList)month).ToString()
+                    : month.ToString();
+                string stateLabel = isActive ? "activated" : "inactivated";
+                return Json(new
+                {
+                    success = true,
+                    updatedCount = updatedCount,
+                    isActive = isActive,
+                    message = $"Successfully {stateLabel} {updatedCount} report approval(s) and their signatory details for {monthName} {year}."
+                });
+            }
+
+            if (updatedCount == 0)
+            {
+                return Json(new
+                {
+                    success = false,
+                    message = "No report approval records were found for the selected Company, Month, and Year."
+                });
+            }
+
+            return Json(new
+            {
+                success = false,
+                message = "An error occurred while updating report approval status."
+            });
         }
 
     }
