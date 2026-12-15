@@ -2,6 +2,7 @@ using DocumentFormat.OpenXml.Bibliography;
 using DocumentFormat.OpenXml.Drawing.Charts;
 using DocumentFormat.OpenXml.EMMA;
 using DocumentFormat.OpenXml.Office2010.Excel;
+using KGERP.Controllers.Custom_Authorization;
 using KGERP.Service.Implementation;
 using KGERP.Service.Implementation.ApprovalSystemService;
 using KGERP.Service.Interface;

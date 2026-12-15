@@ -276,18 +276,20 @@ namespace KGERP.Service.Implementation
                              join t2 in context.Products on t1.ProductId equals t2.ProductId
                              join t4 in context.ProductSubCategories on t2.ProductSubCategoryId equals t4.ProductSubCategoryId
                              join t5 in context.ProductCategories on t4.ProductCategoryId equals t5.ProductCategoryId
-
-
-                             where t1.ProductId == vmInventoryDetails.ProductFK && t1.IsActive == true
+                             join t8 in context.PurchaseOrders  on t3.PurchaseOrderId equals t8.PurchaseOrderId
+                             join t6 in context.Vendors on t8.SupplierId equals t6.VendorId 
+                             join t7 in context.Employees on t3.ReceivedBy equals t7.Id into lEmp
+                             from t7 in lEmp.DefaultIfEmpty()
+                             where t1.ProductId == vmInventoryDetails.ProductFK && t1.IsActive == true && t3.IsActive && t3.IsSubmitted
                              select new VmInventoryDetails
                              {
                                  ProductFK = t2.ProductId,
 
                                  Date = t3.ReceivedDate.Value,
-                                 Description = "Challan No:" + t3.ChallanNo ,
-                                 //Description = "Production Reference No " + t3.ReferenceNo,
-                                 Credit = 0,
+                                 Description = "Challan No: " + t3.ChallanNo + " - Receive No: " + t3.ReceiveNo + " - Supplier Name: " + t6.Name + " - Receive By: " + t7.Name,
                                  Debit = (double)(t1.StockInQty.Value * t1.StockInRate.Value),
+                                 Credit = 0,
+                                
                                  Balance = 0
                              }).Distinct().ToList();
 
@@ -298,8 +300,10 @@ namespace KGERP.Service.Implementation
                              join t4 in context.ProductSubCategories on t2.ProductSubCategoryId equals t4.ProductSubCategoryId
                              join t5 in context.ProductCategories on t4.ProductCategoryId equals t5.ProductCategoryId
                              join t3 in context.IssueMasterInfoes on t1.IssueMasterId equals t3.IssueMasterId
+                             join t7 in context.Employees on t3.IssuedBy equals t7.Id into lEmp
+                             from t7 in lEmp.DefaultIfEmpty()
 
-                             where t1.RProductId == vmInventoryDetails.ProductFK //&& t1.IsActive == true
+                             where t1.RProductId == vmInventoryDetails.ProductFK && t1.IsActive==true && t3.IsActive && t3.IsSubmit
                              select new VmInventoryDetails
                              {
                                  ProductFK = t2.ProductId,
@@ -307,10 +311,10 @@ namespace KGERP.Service.Implementation
                                  Date = t3.IssueDate,
 
 
-                                 Description = "Challan No : " + t3.IssueNo,
-
-                                 Credit = t1.RMQ.Value * t1.CostingPrice,
+                                 Description = "Issue No : " + t3.IssueNo + " - Issued By: " + t7.Name,
                                  Debit = 0,
+                                 Credit = t1.RMQ.Value * t1.CostingPrice,
+                                 
                                  Balance = 0
                              }).Distinct().ToList();
 
@@ -320,18 +324,20 @@ namespace KGERP.Service.Implementation
                              join t4 in context.ProductSubCategories on t2.ProductSubCategoryId equals t4.ProductSubCategoryId
                              join t5 in context.ProductCategories on t4.ProductCategoryId equals t5.ProductCategoryId
                              join t3 in context.PurchaseReturns on t1.PurchaseReturnId equals t3.PurchaseReturnId
-
-                             where t1.ProductId == vmInventoryDetails.ProductFK && t1.IsActive == true
+                             join t6 in context.Vendors on t3.SupplierId equals t6.VendorId into lVen
+                             from t6 in lVen.DefaultIfEmpty()
+                             join t7 in context.Employees on t3.MaterialReceiveId equals t7.Id into lEmp
+                             from t7 in lEmp.DefaultIfEmpty()
+                             where t1.ProductId == vmInventoryDetails.ProductFK && t1.IsActive == true && t3.IsSubmited && t3.Active
                              select new VmInventoryDetails
                              {
                                  ProductFK = t2.ProductId,
 
                                  Date = t3.ReturnDate,
-                                 Description = "Sale Return No : " + t3.ReturnNo,
-                                 //Debit = 0,
-                                 //Credit = t1.Amount,
-                                 Credit = (decimal)(t1.Qty.Value * t1.COGS),
+                                 Description = "Sale Return No : " + t3.ReturnNo + " - Supplier Name: " + t6.Name + " - Receive By: " + t7.Name,
                                  Debit = 0,
+                                 Credit = (decimal)(t1.Qty.Value * t1.COGS),
+                                 
                                  Balance = 0
                              }).Distinct().ToList();
 
@@ -340,7 +346,7 @@ namespace KGERP.Service.Implementation
 
             var previuosBalanceTable = (from t in DataList
                                         where t.Date < vmInventoryDetails.FromDate
-                                        select t.Credit - Convert.ToDecimal(t.Debit)).ToList();
+                                        select Convert.ToDecimal(t.Debit) - t.Credit ).ToList();
 
             var countForId = previuosBalanceTable.Count();
             var previuosBalance = (previuosBalanceTable).DefaultIfEmpty(0).Sum();
@@ -392,7 +398,7 @@ namespace KGERP.Service.Implementation
 
             foreach (var x in sortedV)
             {
-                x.Balance = previuosBalance += x.Credit - Convert.ToDecimal(x.Debit);// x.Debit - x.Credit;
+                x.Balance = previuosBalance += Convert.ToDecimal(x.Debit) - x.Credit ;// x.Debit - x.Credit;
                 x.Name = productCategories.Name + " " + productSubCategory.Name + " " + product.ProductName;
                 tempList.Add(x);
             }

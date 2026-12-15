@@ -18,7 +18,7 @@ namespace KGERP.Service.Interface
         CompanyModel GetCompany(int id);
        
         bool SaveCompany(int companyId, CompanyModel model);
-        List<SelectModel> GetAllCompanySelectModels();
+        List<SelectModel> GetAllCompanySelectModels(int CompanyId = 0);
         List<SelectModel> GetAllCompanySelectModels2();
         List<SelectModel> GetCompanySelectModelById(int companyId);
         List<SelectModel> GetSaleYearSelectModel();

@@ -175,7 +175,7 @@ namespace KGERP.Helpers
                 if (allowed) return true;
             }
 
-            // If no exact Action match, try Controller only (null action rows)
+            // If no exact Action match, try Controller only (null action rows) "ApprovalProcessSystem" ApprovalProcessSystem
             if (!string.IsNullOrEmpty(mvcActionName))
             {
                 var controllerOnlyRows = permissions.Where(p =>

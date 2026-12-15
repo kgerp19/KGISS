@@ -18,11 +18,11 @@ namespace KGERP.Service.Implementation.AutoComplete
         {
             _context = eRPEntities;
         }
-        public async Task<IEnumerable<AutoCompleteVM>> GetAllEmployeeAutoComplete(string prefix = null)
+        public async Task<IEnumerable<AutoCompleteVM>> GetAllEmployeeAutoComplete(string prefix = null, int companyId = 0)
         {
-            var companyList = (from c in _context.Employees
+            var companyList =(from c in _context.Employees
                                join ds in _context.Designations on c.DesignationId equals ds.DesignationId
-                               where c.Active && (string.IsNullOrEmpty(prefix) || c.Name.Contains(prefix) || c.EmployeeId.Contains(prefix))
+                               where c.Active && (companyId == 0 || ds.CompanyId== companyId) && (string.IsNullOrEmpty(prefix) || c.Name.Contains(prefix) || c.EmployeeId.Contains(prefix))
                                select new AutoCompleteVM { Id = (int)c.Id,EmployeeId = c.EmployeeId, Name = c.Name+" - "+c.EmployeeId+" ("+ds.Name+")" }).AsEnumerable();
             return companyList;
         }

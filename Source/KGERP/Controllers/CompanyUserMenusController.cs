@@ -62,7 +62,8 @@ namespace KGERP.Controllers
         {
             CompanyUserMenuViewModel vm = new CompanyUserMenuViewModel();
             vm.CompanyUserMenu = companyUserMenuService.GetCompanyUserMenu(id);
-            vm.Companies = companyService.GetAllCompanySelectModels();
+            var compannyId = vm.CompanyUserMenu.CompanyId == 0 ? Common.GetCompanyId() : vm.CompanyUserMenu.CompanyId;
+            vm.Companies = companyService.GetAllCompanySelectModels(compannyId);
 
             if (vm.CompanyUserMenu.CompanyUserMenuId > 0)
             {

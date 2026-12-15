@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Web;
 using System.Web.Mvc;
+using static KGERP.Controllers.Custom_Authorization.ParentAuthorizedAttribute;
 
 namespace KGERP.Controllers.AutoComplete
 {
@@ -29,9 +30,10 @@ namespace KGERP.Controllers.AutoComplete
             var companyList = _autocompleteService.GetAllProjectList(companyId).Result.ToEnumerable();
             return Json(companyList, JsonRequestBehavior.AllowGet);
         }
-        public ActionResult GetAllEmployeeAutoComplete(string prefix = null)
+        public ActionResult GetAllEmployeeAutoComplete(string prefix = null,int companyId = 0)
         {
-            var companyList = _autocompleteService.GetAllEmployeeAutoComplete(prefix).Result.ToEnumerable();
+            var compannyId = companyId == 0 ? Common.GetCompanyId() : companyId;
+            var companyList = _autocompleteService.GetAllEmployeeAutoComplete(prefix, compannyId).Result.ToEnumerable();
             return Json(companyList, JsonRequestBehavior.AllowGet);
         }
         public ActionResult GetAllEmployeeAutoCompleteTaskManagement(string prefix = null,int workspaceid = 0)

@@ -72,9 +72,9 @@ namespace KGERP.Service.Implementation
 
 
 
-        public List<SelectModel> GetAllCompanySelectModels()
+        public List<SelectModel> GetAllCompanySelectModels(int CompanyId = 0)
         {
-            return context.Companies.Where(x =>x.IsActive).OrderBy(x => x.Name).ToList().Select(x => new SelectModel()
+            return context.Companies.Where(x =>x.IsActive && (CompanyId==0 || x.CompanyId== CompanyId)).OrderBy(x => x.Name).ToList().Select(x => new SelectModel()
             {
                 Text = x.Name.ToString(),
                 Value = x.CompanyId
