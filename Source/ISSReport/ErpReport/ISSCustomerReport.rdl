@@ -1,5 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Report MustUnderstand="df" xmlns="http://schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition" xmlns:rd="http://schemas.microsoft.com/SQLServer/reporting/reportdesigner" xmlns:df="http://schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition/defaultfontfamily">
+<Report MustUnderstand="df" xmlns="http://schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition" xmlns:rd="http://schemas.microsoft.com/SQLServer/reporting/reportdesigner" xmlns:df="http://schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition/defaultfontfamily" xmlns:am="http://schemas.microsoft.com/sqlserver/reporting/authoringmetadata">
+  <am:AuthoringMetadata>
+    <am:CreatedBy>
+      <am:Name>SSDTRS</am:Name>
+      <am:Version>17.14.37930.15</am:Version>
+    </am:CreatedBy>
+    <am:UpdatedBy>
+      <am:Name>SSDTRS</am:Name>
+      <am:Version>17.14.37930.15</am:Version>
+    </am:UpdatedBy>
+    <am:LastModifiedTimestamp>2026-12-15T11:41:09.2445149Z</am:LastModifiedTimestamp>
+  </am:AuthoringMetadata>
   <df:DefaultFontFamily>Segoe UI</df:DefaultFontFamily>
   <AutoRefresh>0</AutoRefresh>
   <DataSources>
@@ -18,36 +29,65 @@
             <Value>=Parameters!CompanyId.Value</Value>
           </QueryParameter>
         </QueryParameters>
-        <CommandText>SELECT c.Name as Company,
-		 (select Url from UrlInfo where UrlType=1)+'Images/Logo/'+ c.CompanyLogo as CompanyLogo,
-       C.[Address]  as CompanyAddress,
-       C.Phone as CompanyPhone,
-       C.Email as CompanyEmail,
-       C.ShortName   as CompanyName,
-       isnull(CustomerType,'') as CustomerType,
-       z.Name as ZoneName,
-		 isnull(v.Name,'') as Name, isnull(ContactName,'') as ContactName, isnull(v.[Address],'') as [Address], 
-       isnull(v.Phone,'') as Phone, isnull(v.Email,'') as Email, isnull(NomineeName,'') as NomineeName,
-		 isnull(NomineePhone,'') as NomineePhone, CreditRatioFrom, CreditRatioTo, isnull(CreditLimit,0) as CreditLimit,
-		 isnull( MonthlyIncentive,0) as  MonthlyIncentive, isnull(YearlyIncentive,0) as YearlyIncentive, 
-       isnull(NID,'') as NID, isnull(BIN,'') as BIN,isnull(v.Remarks,'') as Remarks,v.IsActive
-FROM   Erp.Vendor v
-Join Company as c on v.CompanyId = c.CompanyId
-Join Erp.Zone z on v.ZoneId = z.ZoneId
-
-where         v.IsActive=1 and VendorTypeId=2 and v.CompanyId=@CompanyId</CommandText>
+        <CommandText>SELECT
+    c.Name AS Company,
+    v.CheckNo,
+    v.BankName,
+	sz.Name AS SubZoneName,
+    (SELECT Url FROM UrlInfo WHERE UrlType = 1) + 'Images/Logo/' + c.CompanyLogo AS CompanyLogo,
+    c.[Address] AS CompanyAddress,
+    c.Phone AS CompanyPhone,
+    c.Email AS CompanyEmail,
+    c.ShortName AS CompanyName,
+    ISNULL(CustomerType, '') AS CustomerType,
+    z.Name AS ZoneName,
+    ISNULL(v.Name, '') AS Name,
+    ISNULL(ContactName, '') AS ContactName,
+    ISNULL(v.[Address], '') AS [Address],
+    ISNULL(v.Phone, '') AS Phone,
+    ISNULL(v.Email, '') AS Email,
+    ISNULL(NomineeName, '') AS NomineeName,
+    ISNULL(NomineePhone, '') AS NomineePhone,
+    CreditRatioFrom,
+    CreditRatioTo,
+    ISNULL(CreditLimit, 0) AS CreditLimit,
+    ISNULL(MonthlyIncentive, 0) AS MonthlyIncentive,
+    ISNULL(YearlyIncentive, 0) AS YearlyIncentive,
+    ISNULL(NID, '') AS NID,
+    ISNULL(BIN, '') AS BIN,
+    ISNULL(v.Remarks, '') AS Remarks,
+    v.IsActive
+FROM Erp.Vendor v
+INNER JOIN Company c ON v.CompanyId = c.CompanyId
+INNER JOIN Erp.Zone z ON v.ZoneId = z.ZoneId
+LEFT JOIN Erp.SubZone sz ON v.SubZoneId = sz.SubZoneId
+WHERE v.IsActive = 1
+  AND VendorTypeId = 2
+  AND v.CompanyId = @CompanyId</CommandText>
       </Query>
       <Fields>
         <Field Name="Company">
           <DataField>Company</DataField>
           <rd:TypeName>System.String</rd:TypeName>
         </Field>
+        <Field Name="CheckNo">
+          <DataField>CheckNo</DataField>
+          <rd:TypeName>System.String</rd:TypeName>
+        </Field>
         <Field Name="CompanyName">
           <DataField>CompanyName</DataField>
           <rd:TypeName>System.String</rd:TypeName>
         </Field>
+        <Field Name="BankName">
+          <DataField>BankName</DataField>
+          <rd:TypeName>System.String</rd:TypeName>
+        </Field>
         <Field Name="CompanyLogo">
           <DataField>CompanyLogo</DataField>
+          <rd:TypeName>System.String</rd:TypeName>
+        </Field>
+        <Field Name="SubZoneName">
+          <DataField>SubZoneName</DataField>
           <rd:TypeName>System.String</rd:TypeName>
         </Field>
         <Field Name="CustomerType">
@@ -154,10 +194,19 @@ where         v.IsActive=1 and VendorTypeId=2 and v.CompanyId=@CompanyId</Comman
                   <Width>1in</Width>
                 </TablixColumn>
                 <TablixColumn>
+                  <Width>1in</Width>
+                </TablixColumn>
+                <TablixColumn>
                   <Width>1.52083in</Width>
                 </TablixColumn>
                 <TablixColumn>
                   <Width>1.39583in</Width>
+                </TablixColumn>
+                <TablixColumn>
+                  <Width>1in</Width>
+                </TablixColumn>
+                <TablixColumn>
+                  <Width>1in</Width>
                 </TablixColumn>
                 <TablixColumn>
                   <Width>1in</Width>
@@ -301,6 +350,43 @@ where         v.IsActive=1 and VendorTypeId=2 and v.CompanyId=@CompanyId</Comman
                     </TablixCell>
                     <TablixCell>
                       <CellContents>
+                        <Textbox Name="Textbox3">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>Sub Zone Name</Value>
+                                  <Style>
+                                    <FontFamily>Arial</FontFamily>
+                                    <FontSize>8pt</FontSize>
+                                    <FontWeight>Bold</FontWeight>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style />
+                            </Paragraph>
+                          </Paragraphs>
+                          <rd:DefaultName>Textbox3</rd:DefaultName>
+                          <Style>
+                            <Border>
+                              <Color>DimGray</Color>
+                              <Style>Solid</Style>
+                              <Width>0.5pt</Width>
+                            </Border>
+                            <BackgroundColor>LightSteelBlue</BackgroundColor>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>1pt</PaddingTop>
+                            <PaddingBottom>1pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
                         <Textbox Name="Textbox9">
                           <CanGrow>true</CanGrow>
                           <KeepTogether>true</KeepTogether>
@@ -394,6 +480,80 @@ where         v.IsActive=1 and VendorTypeId=2 and v.CompanyId=@CompanyId</Comman
                             </Paragraph>
                           </Paragraphs>
                           <rd:DefaultName>Textbox26</rd:DefaultName>
+                          <Style>
+                            <Border>
+                              <Color>DimGray</Color>
+                              <Style>Solid</Style>
+                              <Width>0.5pt</Width>
+                            </Border>
+                            <BackgroundColor>LightSteelBlue</BackgroundColor>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>1pt</PaddingTop>
+                            <PaddingBottom>1pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="Textbox6">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>Bank Name</Value>
+                                  <Style>
+                                    <FontFamily>Arial</FontFamily>
+                                    <FontSize>8pt</FontSize>
+                                    <FontWeight>Bold</FontWeight>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style />
+                            </Paragraph>
+                          </Paragraphs>
+                          <rd:DefaultName>Textbox6</rd:DefaultName>
+                          <Style>
+                            <Border>
+                              <Color>DimGray</Color>
+                              <Style>Solid</Style>
+                              <Width>0.5pt</Width>
+                            </Border>
+                            <BackgroundColor>LightSteelBlue</BackgroundColor>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>1pt</PaddingTop>
+                            <PaddingBottom>1pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="Textbox10">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>Check No</Value>
+                                  <Style>
+                                    <FontFamily>Arial</FontFamily>
+                                    <FontSize>8pt</FontSize>
+                                    <FontWeight>Bold</FontWeight>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style />
+                            </Paragraph>
+                          </Paragraphs>
+                          <rd:DefaultName>Textbox10</rd:DefaultName>
                           <Style>
                             <Border>
                               <Color>DimGray</Color>
@@ -782,6 +942,41 @@ where         v.IsActive=1 and VendorTypeId=2 and v.CompanyId=@CompanyId</Comman
                     </TablixCell>
                     <TablixCell>
                       <CellContents>
+                        <Textbox Name="SubZoneName">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Fields!SubZoneName.Value</Value>
+                                  <Style>
+                                    <FontFamily>Arial</FontFamily>
+                                    <FontSize>8pt</FontSize>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style />
+                            </Paragraph>
+                          </Paragraphs>
+                          <rd:DefaultName>SubZoneName</rd:DefaultName>
+                          <Style>
+                            <Border>
+                              <Color>DimGray</Color>
+                              <Style>Solid</Style>
+                              <Width>0.5pt</Width>
+                            </Border>
+                            <VerticalAlign>Top</VerticalAlign>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
                         <Textbox Name="Name">
                           <CanGrow>true</CanGrow>
                           <KeepTogether>true</KeepTogether>
@@ -870,6 +1065,76 @@ where         v.IsActive=1 and VendorTypeId=2 and v.CompanyId=@CompanyId</Comman
                             </Paragraph>
                           </Paragraphs>
                           <rd:DefaultName>NID</rd:DefaultName>
+                          <Style>
+                            <Border>
+                              <Color>DimGray</Color>
+                              <Style>Solid</Style>
+                              <Width>0.5pt</Width>
+                            </Border>
+                            <VerticalAlign>Top</VerticalAlign>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="BankName">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Fields!BankName.Value</Value>
+                                  <Style>
+                                    <FontFamily>Arial</FontFamily>
+                                    <FontSize>8pt</FontSize>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style />
+                            </Paragraph>
+                          </Paragraphs>
+                          <rd:DefaultName>BankName</rd:DefaultName>
+                          <Style>
+                            <Border>
+                              <Color>DimGray</Color>
+                              <Style>Solid</Style>
+                              <Width>0.5pt</Width>
+                            </Border>
+                            <VerticalAlign>Top</VerticalAlign>
+                            <PaddingLeft>2pt</PaddingLeft>
+                            <PaddingRight>2pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="CheckNo">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Fields!CheckNo.Value</Value>
+                                  <Style>
+                                    <FontFamily>Arial</FontFamily>
+                                    <FontSize>8pt</FontSize>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style />
+                            </Paragraph>
+                          </Paragraphs>
+                          <rd:DefaultName>CheckNo</rd:DefaultName>
                           <Style>
                             <Border>
                               <Color>DimGray</Color>
@@ -1149,6 +1414,9 @@ where         v.IsActive=1 and VendorTypeId=2 and v.CompanyId=@CompanyId</Comman
                 <TablixMember />
                 <TablixMember />
                 <TablixMember />
+                <TablixMember />
+                <TablixMember />
+                <TablixMember />
               </TablixMembers>
             </TablixColumnHierarchy>
             <TablixRowHierarchy>
@@ -1166,7 +1434,7 @@ where         v.IsActive=1 and VendorTypeId=2 and v.CompanyId=@CompanyId</Comman
             <Top>0.01542in</Top>
             <Left>0.0125in</Left>
             <Height>0.4625in</Height>
-            <Width>13.84373in</Width>
+            <Width>16.84373in</Width>
             <Style>
               <Border>
                 <Style>None</Style>
@@ -1174,10 +1442,10 @@ where         v.IsActive=1 and VendorTypeId=2 and v.CompanyId=@CompanyId</Comman
             </Style>
           </Tablix>
         </ReportItems>
-        <Height>0.51542in</Height>
+        <Height>0.92375in</Height>
         <Style />
       </Body>
-      <Width>13.8875in</Width>
+      <Width>16.85623in</Width>
       <Page>
         <PageHeader>
           <Height>1.11875in</Height>
@@ -1285,7 +1553,7 @@ where         v.IsActive=1 and VendorTypeId=2 and v.CompanyId=@CompanyId</Comman
               <Top>0.01861in</Top>
               <Left>1.19624in</Left>
               <Height>1.0625in</Height>
-              <Width>12.64792in</Width>
+              <Width>15.55625in</Width>
               <ZIndex>1</ZIndex>
               <Style>
                 <Border>
@@ -1305,7 +1573,7 @@ where         v.IsActive=1 and VendorTypeId=2 and v.CompanyId=@CompanyId</Comman
           </Style>
         </PageHeader>
         <PageHeight>8.27in</PageHeight>
-        <PageWidth>15in</PageWidth>
+        <PageWidth>18in</PageWidth>
         <LeftMargin>0.5in</LeftMargin>
         <RightMargin>0.25in</RightMargin>
         <TopMargin>0.25in</TopMargin>
