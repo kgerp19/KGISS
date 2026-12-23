@@ -3,145 +3,105 @@
 @{
     ViewBag.Title = "Login";
     Layout = null;
+    string message = ViewBag.Message as string;
 }
-
+<!DOCTYPE html>
+<html lang="en">
 <head>
-    <meta name="viewport" content="width=device-width,initial-scale=1.0" />
-    <link href=@CompanyInfo.ProjectIconUrl rel="shortcut icon" type="image/x-icon" />
-    <title>@CompanyInfo.ProjectShortTitle</title>
-    @*<link href="~/Content/bootstrap.css" rel="stylesheet" />
-        <link href="~/Content/Login.css" rel="stylesheet" />
-        <link href="~/Content/all.css" rel="stylesheet" />*@
-    <script src="~/Scripts/jquery-3.3.1.min.js"></script>
-    <script src="~/Scripts/jquery.validate.js"></script>
-    <script src="~/Scripts/jquery.validate.unobtrusive.min.js"></script>
-    <script src="~/Scripts/bootstrap.js"></script>
-    <script src="~/Scripts/login.jquery.slim.min.js"></script>
-    <script src="~/Scripts/bootstrap.bundle.min.js"></script>
-    @*<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.5.0/css/font-awesome.min.css">*@
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/ionicons/2.0.1/css/ionicons.min.css">
-    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.1/css/all.min.css">
-
-    <style>
-        body {
-            background-color: #f8f9fa;
-        }
-
-        .card {
-            border-radius: 10px;
-        }
-
-        .card-title {
-            margin-bottom: 1.5rem;
-            font-weight: 500;
-        }
-
-        .btn-primary {
-            background-color: #007bff;
-            border-color: #007bff;
-        }
-
-            .btn-primary:hover {
-                background-color: #0056b3;
-                border-color: #004085;
-            }
-
-        .logo {
-            width: 100%;
-            height: auto;
-            margin-bottom: 1rem;
-        }
-
-        .input-group-text {
-            cursor: pointer;
-        }
-    </style>
-
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#04382a">
+    <title>KG-ISS | Bondhon Genetics Ltd.</title>
+    <link rel="shortcut icon" type="image/x-icon" href="@Url.Content(CompanyInfo.ProjectIconUrl)">
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="~/Content/IssLogin/fonts/anek-latin.woff2">
+    <link rel="stylesheet" href="~/Content/IssLogin/iss-login.css">
 </head>
-@using (Html.BeginForm())
-{
-    <div class="container">
-        <div class="row justify-content-center align-items-center vh-100">
-            @Html.AntiForgeryToken()
-            <div class="col-md-4">
-                <div class="card shadow">
-                    <div class="card-body text-center">
-                        <img style="width: 50%; height: 50%;" src=@CompanyInfo.ProjectLogoUrl alt="Company Logo" class="logo">
-                        <h4 class="card-title">Login</h4>
-                        <form>
-                            <div class="form-group text-left">
-                                @Html.LabelFor(model => model.UserName, htmlAttributes: new { @class = "control-label" })
+<body>
+    <div class="page">
+        <header class="top">
+            <div class="firm">
+                <div class="firm-mark"><svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 41V20m0 10C10 30 9 20 10 10c10 0 14 7 14 20Zm0-12C24 8 31 4 41 5c0 10-6 16-17 16Z" /></svg></div>
+                <div><div class="firm-name" data-t="company">Bondhon Genetics Ltd.</div><div class="firm-line" data-t="slogan">Growing better tomorrow</div></div>
+            </div>
+            <label class="lang">
+                <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18" /></svg>
+                <select id="language" aria-label="Language / ভাষা"><option value="en">English</option><option value="bn">বাংলা</option></select>
+            </label>
+        </header>
 
-                                <div class="input-group">
-                                    <span class="input-group-addon"><i class="glyphicon glyphicon-user" style="color:#333"></i></span>
-                                    @Html.EditorFor(model => model.UserName, new { htmlAttributes = new { @class = "form-control", @placeholder = "User ID" } })
-                                </div>
-                                @Html.ValidationMessageFor(model => model.UserName, "", new { @class = "text-danger" })
-                            </div>
-                            <div class="form-group text-left">
-                                @Html.LabelFor(model => model.Password, htmlAttributes: new { @class = "control-label" })
-                                <div class="input-group">
-                                    <span class="input-group-addon"><i class="glyphicon glyphicon-lock" style="color:#333"></i></span>
-                                    @Html.EditorFor(model => model.Password, new { htmlAttributes = new { @class = "form-control", @placeholder = "Password" } })
-                                    <div class="input-group-append">
-                                        <span class="input-group-text" id="togglePassword">
-                                            <i class="fas fa-eye" id="eyeIcon"></i>
-                                        </span>
-                                    </div>
-                                </div>
-                                @Html.ValidationMessageFor(model => model.Password, "", new { @class = "text-danger" })
-                            </div>
+        <main class="main">
+            <section class="intro">
+                <p class="eyebrow" data-t="eyebrow">Smart agriculture, connected business</p>
+                <h1 class="wide">KG-<b>ISS</b></h1>
+                <p class="product" data-t="product">Integrated Seed Software</p>
+                <p class="tagline" data-t="tagline">Smart ERP for Seed Business</p>
+                <p class="lead" data-t="lead">Manage your complete seed business in one connected workspace, from production and processing to inventory, distribution and sales.</p>
+            </section>
 
-                            <button type="submit" class="btn btn-primary btn-block">Login</button>
-                            @if (ViewBag.Message != "")
-                            {
-                                <div style="color:red" class="text-center">@ViewBag.Message</div>
-                            }
-                        </form>
-                        <br />
-                        <div class="text-center mt-2">
-                            <p> <a target="_blank" href="https://kgecom.com/">KGeCom</a></p>
+            <div class="art" aria-hidden="true">
+                <svg class="dna" viewBox="0 0 120 400" fill="none" stroke-width="2.5" stroke-linecap="round"><path stroke="#b9f5a3" d="M20 4C20 54 100 54 100 104S20 154 20 204s80 50 80 100-80 50-80 92" /><path stroke="#69e7c4" d="M100 4c0 50-80 50-80 100s80 50 80 100-80 50-80 100 80 50 80 92" /><path stroke="#d8ffb5" stroke-width="2" d="M24 20h72M36 38h48M36 72h48M24 88h72M24 120h72M36 138h48M36 172h48M24 188h72M24 220h72M36 238h48M36 272h48M24 288h72M24 320h72M36 338h48M36 370h48M24 386h72" /></svg>
+                <i class="ring"></i><i class="ring"></i><i class="orb"></i>
+                <img class="sprout" alt="" src="~/Content/IssLogin/sprout.webp">
+            </div>
+
+            <section class="card" aria-labelledby="hello">
+                <div class="hello">
+                    <img class="badge" alt="ISS" src="~/Content/IssLogin/badge.webp">
+                    <h2 id="hello" data-t="hello">Welcome to KG-ISS</h2>
+                    <p data-t="product">Integrated Seed Software</p>
+                </div>
+
+                <form class="form" id="loginForm" method="post" action="@Request.RawUrl" novalidate>
+                    @Html.AntiForgeryToken()
+                    <div class="field">
+                        <label for="employeeId" data-t="id">Employee ID</label>
+                        <div class="box">
+                            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6" /><path d="M5 20c.5-4 2.8-6 7-6s6.500 2 7 6" /></svg>
+                            @Html.TextBoxFor(m => m.UserName, new { id = "employeeId", autocomplete = "username", autocapitalize = "none", spellcheck = "false", enterkeyhint = "next", required = "required", aria_describedby = "note", data_p = "idHint", placeholder = "Enter your employee ID" })
                         </div>
                     </div>
+                    <div class="field">
+                        <label for="password" data-t="pw">Password</label>
+                        <div class="box">
+                            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2.5" /><path d="M8 10V7a4 4 0 1 1 8 0v3" /></svg>
+                            @Html.PasswordFor(m => m.Password, new { id = "password", autocomplete = "current-password", enterkeyhint = "go", required = "required", aria_describedby = "note", data_p = "pwHint", placeholder = "Enter your password" })
+                            <button class="eye" id="eye" type="button" aria-pressed="false" aria-label="Show password"><svg class="ico on" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.100 12.300a1 1 0 0 1 0-.700 10.750 10.750 0 0 1 19.900 0 1 1 0 0 1 0 .700 10.750 10.750 0 0 1-19.900 0" /><circle cx="12" cy="12" r="3" /></svg><svg class="ico off" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.800 10.800 0 0 1-1.444 2.490M14.084 14.158a3 3 0 0 1-4.242-4.242M17.479 17.499a10.750 10.750 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.750 10.750 0 0 1 4.446-5.143M2 2l20 20" /></svg></button>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <label>@Html.CheckBoxFor(m => m.RememberMe, new { id = "rememberMe" })<span data-t="remember">Remember me</span></label>
+                        <a href="mailto:support@kgecom.com?subject=KG-ISS%20password%20reset" data-t="forgot">Forgot password?</a>
+                    </div>
+                    <p class="note" id="note" role="alert">@message</p>
+                    <button class="go" id="go" type="submit"><svg class="ico door" viewBox="0 0 24 24" aria-hidden="true"><path d="m10 17 5-5-5-5m5 5H3m10-9h5a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3h-5" /></svg><svg class="ico spin" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.200-8.560" /></svg><span id="goText" data-t="login">Login</span><span class="end"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg></span></button>
+                </form>
+
+                <div class="by">
+                    <span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 3v5c0 5-3.500 8-8 10-4.500-2-8-5-8-10V6l8-3Z" /><path d="m8.500 12 2.500 2.500 4.500-5" /></svg><i data-t="only" style="font-style:normal">Authorized employees only</i></span>
+                    <span><i data-t="by" style="font-style:normal">Developed by</i> <a href="https://kgecom.com/" target="_blank" rel="noopener">KGeCom</a></span>
                 </div>
+            </section>
+
+            <ul class="tiles">
+                <li class="tile"><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-9m0 4C5 16 4 11 4 6c5 0 8 3 8 10Zm0-3c0-5 3-9 8-9 0 6-3 9-8 9Z" /></svg></span><b data-t="t1" style="font-weight:inherit">Seed Production</b></li>
+                <li class="tile"><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V9l5-3v3l5-3v15M3 21h18M15 21V5l3-2 3 2v16" /></svg></span><b data-t="t2" style="font-weight:inherit">Processing &amp; Packaging</b></li>
+                <li class="tile"><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 9-4 9 4-9 4-9-4Zm0 0v10l9 4 9-4V7M12 11v10" /></svg></span><b data-t="t3" style="font-weight:inherit">Inventory Management</b></li>
+                <li class="tile"><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h11v11H3zM14 10h4l3 3v4h-7" /><circle cx="7.500" cy="18" r="2" /><circle cx="17.500" cy="18" r="2" /></svg></span><b data-t="t4" style="font-weight:inherit">Distribution &amp; Sales</b></li>
+            </ul>
+        </main>
+
+        <footer class="foot">
+            <div class="foot-in">
+                <ul>
+                    <li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 3v5c0 5-3.500 8-8 10-4.500-2-8-5-8-10V6l8-3Z" /><path d="m8.500 12 2.500 2.500 4.500-5" /></svg><span data-t="f1">Secure &amp; Reliable</span></li>
+                    <li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13v-2a8 8 0 0 1 16 0v2M4 13h3v6H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 1-2Zm16 0h-3v6h2a2 2 0 0 0 2-2v-2a2 2 0 0 0-1-2Z" /></svg><span data-t="f2">24/7 Support</span></li>
+                    <li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10m7 10V4m7 16v-7" /></svg><span data-t="f3">Enterprise Grade ERP</span></li>
+                </ul>
+                <div class="legal"><span data-t="copy">© @DateTime.Now.Year Bondhon Genetics Ltd.</span><span data-t="ver">Version 1.0.0</span></div>
             </div>
-        </div>
+        </footer>
     </div>
-}
-<script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
-<script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
-<script src="~/Scripts/jquery.validate.min.js"></script>
-<script src="~/Scripts/jquery.validate.unobtrusive.min.js"></script>
-<script>
-    const togglePassword = document.getElementById('togglePassword');
-    const passwordInput = document.getElementById('Password');
-    const eyeIcon = document.getElementById('eyeIcon');
 
-    togglePassword.addEventListener('click', function () {
-        // Toggle the type attribute
-        const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
-        passwordInput.setAttribute('type', type);
-        // Toggle the eye / eye-slash icon
-        eyeIcon.classList.toggle('fa-eye-slash');
-    });
-</script>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+    <script src="~/Content/IssLogin/iss-login.js"></script>
+</body>
+</html>
