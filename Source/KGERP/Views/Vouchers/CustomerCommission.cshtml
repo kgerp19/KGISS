@@ -1,0 +1,1689 @@
+@model KGERP.Service.Implementation.Accounting.VMJournalSlave
+@using KGERP.Utility;
+@using System.Linq;
+@{
+    ViewData["Title"] = "Customer Commission";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    var details = (Model.DataListDetails ?? Enumerable.Empty<KGERP.Service.Implementation.Accounting.VMJournalSlave>()).ToList();
+    double totalDebitAmount = details.Sum(x => x.Debit);
+    double totalCreditAmount = details.Sum(x => x.Credit);
+    double diffAmount = Math.Round(Math.Abs(totalDebitAmount - totalCreditAmount), 2);
+    bool hasEntries = details.Any();
+    bool isBalanced = hasEntries && Math.Round(totalDebitAmount, 2) == Math.Round(totalCreditAmount, 2);
+    bool hasChequeInfo = !string.IsNullOrWhiteSpace(Model.ChqNo) || !string.IsNullOrWhiteSpace(Model.ChqName) || Model.ChqDate.HasValue;
+    string companyQuery = !string.IsNullOrWhiteSpace(Request.QueryString["companyId"]) ? Request.QueryString["companyId"] : (Model.CompanyFK.HasValue ? Model.CompanyFK.Value.ToString() : "0");
+}
+
+<style type="text/css">
+    .cc-page {
+        padding: 15px 15px 25px 15px;
+    }
+
+    .cc-page input,
+    .cc-page select,
+    .cc-page textarea {
+        max-width: 100%;
+    }
+
+    /* Hero Header */
+    .cc-hero {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 18px 22px;
+        margin-bottom: 16px;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .cc-hero-left {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-width: 0;
+    }
+
+    .cc-hero-icon {
+        width: 46px;
+        height: 46px;
+        border-radius: 10px;
+        background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%);
+        color: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+        flex-shrink: 0;
+        box-shadow: 0 4px 10px rgba(37, 99, 235, 0.22);
+    }
+
+    .cc-hero-title {
+        margin: 0 0 4px 0;
+        font-size: 20px;
+        font-weight: 700;
+        color: #0f172a;
+        line-height: 1.2;
+    }
+
+    .cc-hero-meta {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        font-size: 12px;
+        color: #64748b;
+    }
+
+    .cc-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 3px 10px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+    }
+
+    .cc-pill-company {
+        background: #eff6ff;
+        color: #1d4ed8;
+        border: 1px solid #bfdbfe;
+    }
+
+    .cc-pill-voucher {
+        background: #fff7ed;
+        color: #c2410c;
+        border: 1px solid #fed7aa;
+        font-family: Consolas, Menlo, Monaco, monospace;
+    }
+
+    .cc-pill-new {
+        background: #f1f5f9;
+        color: #475569;
+        border: 1px solid #cbd5e1;
+    }
+
+    .cc-pill-draft {
+        background: #fffbeb;
+        color: #b45309;
+        border: 1px solid #fde68a;
+    }
+
+    .cc-pill-submitted {
+        background: #ecfdf5;
+        color: #047857;
+        border: 1px solid #a7f3d0;
+    }
+
+    .cc-hero-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    /* Breadcrumb Bar */
+    .cc-breadcrumb {
+        font-size: 12px;
+        color: #64748b;
+        margin-bottom: 12px;
+    }
+
+    .cc-breadcrumb a {
+        color: #475569;
+        text-decoration: none;
+    }
+
+    .cc-breadcrumb a:hover {
+        color: #1d4ed8;
+    }
+
+    /* Workflow Stepper */
+    .cc-stepper {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 12px 20px;
+        margin-bottom: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    }
+
+    .cc-step {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex: 1;
+        min-width: 170px;
+    }
+
+    .cc-step-num {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        font-weight: 700;
+        background: #f1f5f9;
+        color: #64748b;
+        border: 2px solid #cbd5e1;
+        flex-shrink: 0;
+    }
+
+    .cc-step-label {
+        font-size: 12px;
+        font-weight: 600;
+        color: #64748b;
+        line-height: 1.25;
+    }
+
+    .cc-step-sub {
+        font-size: 11px;
+        font-weight: 400;
+        color: #94a3b8;
+    }
+
+    .cc-step.active .cc-step-num {
+        background: #2563eb;
+        border-color: #2563eb;
+        color: #ffffff;
+        box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.14);
+    }
+
+    .cc-step.active .cc-step-label {
+        color: #0f172a;
+    }
+
+    .cc-step.done .cc-step-num {
+        background: #059669;
+        border-color: #059669;
+        color: #ffffff;
+    }
+
+    .cc-step.done .cc-step-label {
+        color: #047857;
+    }
+
+    .cc-step-divider {
+        height: 2px;
+        background: #e2e8f0;
+        flex: 0 0 32px;
+        border-radius: 2px;
+    }
+
+    .cc-step-divider.done {
+        background: #059669;
+    }
+
+    /* Card Shell */
+    .cc-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        margin-bottom: 16px;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+        overflow: hidden;
+    }
+
+    .cc-card-header {
+        padding: 13px 20px;
+        background: #f8fafc;
+        border-bottom: 1px solid #e2e8f0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .cc-card-title {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 700;
+        color: #1e293b;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .cc-card-title i {
+        color: #2563eb;
+    }
+
+    .cc-card-subtitle {
+        font-size: 12px;
+        color: #64748b;
+    }
+
+    .cc-card-body {
+        padding: 18px 20px;
+    }
+
+    .cc-card-footer {
+        padding: 14px 20px;
+        background: #f8fafc;
+        border-top: 1px solid #e2e8f0;
+    }
+
+    /* KPI Strip */
+    .cc-kpi-row {
+        margin-bottom: 16px;
+    }
+
+    .cc-kpi {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-left: 4px solid #2563eb;
+        border-radius: 8px;
+        padding: 14px 16px;
+        margin-bottom: 12px;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .cc-kpi-debit {
+        border-left-color: #2563eb;
+    }
+
+    .cc-kpi-credit {
+        border-left-color: #0d9488;
+    }
+
+    .cc-kpi-balanced {
+        border-left-color: #059669;
+    }
+
+    .cc-kpi-unbalanced {
+        border-left-color: #d97706;
+    }
+
+    .cc-kpi-entries {
+        border-left-color: #4f46e5;
+    }
+
+    .cc-kpi-label {
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: #64748b;
+        margin-bottom: 4px;
+    }
+
+    .cc-kpi-value {
+        font-size: 20px;
+        font-weight: 700;
+        color: #0f172a;
+        font-variant-numeric: tabular-nums;
+        line-height: 1.2;
+    }
+
+    .cc-kpi-note {
+        font-size: 11px;
+        color: #64748b;
+        margin-top: 4px;
+    }
+
+    /* Voucher Info Grid */
+    .cc-info-grid {
+        display: flex;
+        flex-wrap: wrap;
+        margin: -6px -10px;
+    }
+
+    .cc-info-item {
+        width: 33%;
+        padding: 8px 10px;
+    }
+
+    .cc-info-item-wide {
+        width: 50%;
+    }
+
+    .cc-info-item-full {
+        width: 100%;
+    }
+
+    .cc-info-box {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 7px;
+        padding: 10px 12px;
+        height: 100%;
+    }
+
+    .cc-info-label {
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        color: #64748b;
+        margin-bottom: 3px;
+    }
+
+    .cc-info-label i {
+        margin-right: 4px;
+        color: #94a3b8;
+    }
+
+    .cc-info-value {
+        font-size: 13px;
+        font-weight: 600;
+        color: #0f172a;
+        word-break: break-word;
+    }
+
+    .cc-narration-value {
+        font-weight: 400;
+        color: #334155;
+        line-height: 1.5;
+    }
+
+    /* Form Controls */
+    .cc-section-label {
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: #334155;
+        padding-bottom: 8px;
+        margin: 0 0 14px 0;
+        border-bottom: 1px dashed #cbd5e1;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+    }
+
+    .cc-section-label i {
+        color: #2563eb;
+    }
+
+    .cc-form-group {
+        margin-bottom: 15px;
+    }
+
+    .cc-form-group label {
+        font-size: 12px;
+        font-weight: 600;
+        color: #334155;
+        margin-bottom: 5px;
+        display: block;
+    }
+
+    .cc-req {
+        color: #dc2626;
+        margin-left: 2px;
+    }
+
+    .cc-page .form-control {
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        box-shadow: none;
+        height: 36px;
+        font-size: 13px;
+        color: #0f172a;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .cc-page textarea.form-control {
+        height: auto;
+        resize: vertical;
+    }
+
+    .cc-page .form-control:focus {
+        border-color: #2563eb;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .cc-page .input-group-addon {
+        background: #f8fafc;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px 0 0 6px;
+        color: #64748b;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .cc-page .input-group .form-control {
+        border-radius: 0 6px 6px 0;
+    }
+
+    .cc-page .select2-container--default .select2-selection--single {
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        height: 36px;
+        padding: 3px 6px;
+    }
+
+    .cc-page .select2-container--default .select2-selection--single .select2-selection__arrow {
+        height: 34px;
+    }
+
+    .cc-amount-input {
+        font-weight: 700;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+        font-size: 14px !important;
+        border-color: #2563eb !important;
+        background: #f8fbff;
+    }
+
+    .cc-bank-panel {
+        background: #f0f9ff;
+        border: 1px solid #bae6fd;
+        border-radius: 8px;
+        padding: 14px 14px 2px 14px;
+        margin-bottom: 15px;
+    }
+
+    .cc-bank-panel-title {
+        font-size: 12px;
+        font-weight: 700;
+        color: #0369a1;
+        margin-bottom: 10px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .cc-field-hint {
+        display: block;
+        font-size: 11px;
+        color: #64748b;
+        margin-top: 4px;
+    }
+
+    /* Buttons */
+    .cc-btn {
+        border-radius: 6px;
+        font-weight: 600;
+        font-size: 13px;
+        padding: 7px 16px;
+        transition: all 0.15s ease;
+    }
+
+    .cc-btn-primary {
+        background: #1d4ed8;
+        border-color: #1d4ed8;
+        color: #ffffff;
+    }
+
+    .cc-btn-primary:hover,
+    .cc-btn-primary:focus {
+        background: #1e40af;
+        border-color: #1e40af;
+        color: #ffffff;
+    }
+
+    .cc-btn-primary[disabled] {
+        background: #94a3b8;
+        border-color: #94a3b8;
+        color: #ffffff;
+        cursor: not-allowed;
+    }
+
+    .cc-btn-success {
+        background: #059669;
+        border-color: #059669;
+        color: #ffffff;
+    }
+
+    .cc-btn-success:hover,
+    .cc-btn-success:focus {
+        background: #047857;
+        border-color: #047857;
+        color: #ffffff;
+    }
+
+    .cc-btn-info {
+        background: #0284c7;
+        border-color: #0284c7;
+        color: #ffffff;
+    }
+
+    .cc-btn-info:hover,
+    .cc-btn-info:focus {
+        background: #0369a1;
+        border-color: #0369a1;
+        color: #ffffff;
+    }
+
+    .cc-btn-outline {
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        color: #334155;
+    }
+
+    .cc-btn-outline:hover,
+    .cc-btn-outline:focus {
+        background: #f1f5f9;
+        border-color: #94a3b8;
+        color: #0f172a;
+    }
+
+    .cc-btn-icon-danger {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 30px;
+        height: 30px;
+        border-radius: 6px;
+        color: #dc2626;
+        background: #fef2f2;
+        border: 1px solid #fecaca;
+        cursor: pointer;
+        transition: all 0.15s ease;
+    }
+
+    .cc-btn-icon-danger:hover {
+        background: #dc2626;
+        border-color: #dc2626;
+        color: #ffffff;
+    }
+
+    /* Details Table */
+    .cc-table {
+        margin-bottom: 0;
+        border-collapse: separate;
+        border-spacing: 0;
+    }
+
+    .cc-table thead th {
+        background: #f1f5f9;
+        color: #334155;
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        border-top: none !important;
+        border-bottom: 2px solid #cbd5e1 !important;
+        padding: 11px 12px !important;
+        white-space: nowrap;
+    }
+
+    .cc-table tbody td {
+        padding: 11px 12px !important;
+        vertical-align: middle !important;
+        border-top: 1px solid #f1f5f9 !important;
+        font-size: 13px;
+        color: #1e293b;
+    }
+
+    .cc-table tbody tr:hover {
+        background: #f8fafc;
+    }
+
+    .cc-table tfoot th {
+        background: #f8fafc;
+        border-top: 2px solid #cbd5e1 !important;
+        padding: 12px !important;
+        font-size: 13px;
+        font-weight: 700;
+        color: #0f172a;
+    }
+
+    .cc-code-badge {
+        display: inline-block;
+        padding: 2px 7px;
+        border-radius: 4px;
+        background: #f1f5f9;
+        border: 1px solid #e2e8f0;
+        font-family: Consolas, Menlo, Monaco, monospace;
+        font-size: 11px;
+        color: #334155;
+        font-weight: 600;
+    }
+
+    .cc-num {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+
+    .cc-num-debit {
+        color: #1d4ed8;
+        font-weight: 600;
+    }
+
+    .cc-num-credit {
+        color: #0f766e;
+        font-weight: 600;
+    }
+
+    .cc-empty-state {
+        text-align: center;
+        padding: 36px 20px;
+        color: #64748b;
+    }
+
+    .cc-empty-state i {
+        font-size: 32px;
+        color: #cbd5e1;
+        margin-bottom: 10px;
+        display: block;
+    }
+
+    /* Action Bar */
+    .cc-action-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .cc-action-status {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 13px;
+        flex: 1;
+        min-width: 240px;
+    }
+
+    .cc-action-buttons {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .cc-alert-inline {
+        padding: 8px 14px;
+        border-radius: 7px;
+        font-size: 12px;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .cc-alert-warn {
+        background: #fffbeb;
+        border: 1px solid #fde68a;
+        color: #92400e;
+    }
+
+    .cc-alert-ok {
+        background: #ecfdf5;
+        border: 1px solid #a7f3d0;
+        color: #065f46;
+    }
+
+    .cc-alert-err {
+        background: #fef2f2;
+        border: 1px solid #fecaca;
+        color: #991b1b;
+    }
+
+    /* Modals */
+    .cc-modal .modal-content {
+        border-radius: 10px;
+        border: none;
+        box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+        overflow: hidden;
+    }
+
+    .cc-modal .modal-header {
+        background: #f8fafc;
+        border-bottom: 1px solid #e2e8f0;
+        padding: 15px 20px;
+    }
+
+    .cc-modal .modal-title {
+        font-size: 15px;
+        font-weight: 700;
+        color: #0f172a;
+    }
+
+    .cc-modal .modal-body {
+        padding: 24px 20px;
+    }
+
+    .cc-modal .modal-footer {
+        background: #f8fafc;
+        border-top: 1px solid #e2e8f0;
+        padding: 12px 20px;
+    }
+
+    .cc-modal-icon {
+        width: 54px;
+        height: 54px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+        margin-bottom: 12px;
+    }
+
+    .cc-modal-icon-primary {
+        background: #eff6ff;
+        color: #1d4ed8;
+    }
+
+    .cc-modal-icon-danger {
+        background: #fef2f2;
+        color: #dc2626;
+    }
+
+    /* jQuery UI Autocomplete Polish */
+    .ui-autocomplete {
+        max-height: 260px;
+        overflow-y: auto;
+        overflow-x: hidden;
+        border-radius: 6px;
+        border: 1px solid #cbd5e1;
+        box-shadow: 0 10px 25px rgba(15, 23, 42, 0.12);
+        font-size: 12px;
+        z-index: 1060 !important;
+    }
+
+    .ui-autocomplete .ui-menu-item-wrapper {
+        padding: 7px 12px;
+    }
+
+    .ui-autocomplete .ui-state-active {
+        background: #eff6ff !important;
+        color: #1d4ed8 !important;
+        border: 1px solid #bfdbfe !important;
+        margin: 0 !important;
+    }
+
+    .cc-page .field-validation-error,
+    .cc-page .text-danger {
+        font-size: 11px;
+        margin-top: 3px;
+        display: block;
+    }
+
+    @@media (max-width: 991px) {
+        .cc-info-item {
+            width: 50%;
+        }
+        .cc-info-item-wide {
+            width: 100%;
+        }
+        .cc-step-divider {
+            display: none;
+        }
+    }
+
+    @@media (max-width: 600px) {
+        .cc-info-item {
+            width: 100%;
+        }
+        .cc-hero {
+            padding: 14px 16px;
+        }
+        .cc-hero-title {
+            font-size: 17px;
+        }
+    }
+</style>
+
+<div class="cc-page">
+    <!-- Breadcrumb -->
+    <div class="cc-breadcrumb">
+        <a href="~/Home/Index"><i class="fa fa-dashboard"></i> Dashboard</a>
+        <span style="margin: 0 6px; color: #cbd5e1;">/</span>
+        <span>Vouchers</span>
+        <span style="margin: 0 6px; color: #cbd5e1;">/</span>
+        <span style="color: #0f172a; font-weight: 600;">Customer Commission</span>
+    </div>
+
+    <!-- Hero Header -->
+    <div class="cc-hero">
+        <div class="cc-hero-left">
+            <div class="cc-hero-icon">
+                <i class="fa fa-percent"></i>
+            </div>
+            <div>
+                <h1 class="cc-hero-title">
+                    @if (Model.VoucherId > 0)
+                    {
+                        <span>Customer Commission Voucher</span>
+                    }
+                    else
+                    {
+                        <span>Customer Commission Entry</span>
+                    }
+                </h1>
+                <div class="cc-hero-meta">
+                    @if (!string.IsNullOrWhiteSpace(Model.CompanyName))
+                    {
+                        <span class="cc-pill cc-pill-company">
+                            <i class="fa fa-building-o"></i> @Model.CompanyName
+                        </span>
+                    }
+
+                    @if (Model.VoucherId > 0)
+                    {
+                        <span class="cc-pill cc-pill-voucher">
+                            <i class="fa fa-file-text-o"></i> @Model.VoucherNo
+                        </span>
+                        if (Model.IsSubmit)
+                        {
+                            <span class="cc-pill cc-pill-submitted">
+                                <i class="fa fa-check-circle"></i> Submitted
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="cc-pill cc-pill-draft">
+                                <i class="fa fa-pencil-square-o"></i> Draft
+                            </span>
+                        }
+                    }
+                    else
+                    {
+                        <span class="cc-pill cc-pill-voucher" id="voucherNoBadge" style="display:none;">
+                            <i class="fa fa-hashtag"></i> <span id="spnVoucherNo"></span>
+                        </span>
+                        <span class="cc-pill cc-pill-new">
+                            <i class="fa fa-plus-circle"></i> New Entry
+                        </span>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="cc-hero-actions">
+            @if (Model.VoucherId > 0 && Model.IsSubmit)
+            {
+                <a href="@Url.Action("GetVoucherReport", "Report", new { companyId = Model.CompanyFK, voucherId = Model.VoucherId, reportName = "VoucherReport" })"
+                   target="_blank"
+                   class="btn cc-btn cc-btn-success">
+                    <i class="fa fa-print"></i> Print Voucher
+                </a>
+            }
+            <a href="~/Vouchers/CustomerCommissionList?companyId=@companyQuery" class="btn cc-btn cc-btn-primary">
+                <i class="fa fa-plus"></i> Voucher List
+            </a>
+        </div>
+    </div>
+
+    <!-- Workflow Progress Stepper -->
+    <div class="cc-stepper">
+        <div class="cc-step @(Model.VoucherId > 0 ? "done" : "active")">
+            <div class="cc-step-num">
+                @if (Model.VoucherId > 0)
+                {
+                    <i class="fa fa-check"></i>
+                }
+                else
+                {
+                    <span>1</span>
+                }
+            </div>
+            <div>
+                <div class="cc-step-label">Voucher Header</div>
+                <div class="cc-step-sub">Date, type &amp; cost center</div>
+            </div>
+        </div>
+        <div class="cc-step-divider @(Model.VoucherId > 0 ? "done" : "")"></div>
+        <div class="cc-step @(Model.IsSubmit || isBalanced ? "done" : (Model.VoucherId > 0 ? "active" : ""))">
+            <div class="cc-step-num">
+                @if (Model.IsSubmit || isBalanced)
+                {
+                    <i class="fa fa-check"></i>
+                }
+                else
+                {
+                    <span>2</span>
+                }
+            </div>
+            <div>
+                <div class="cc-step-label">Commission &amp; Offset Lines</div>
+                <div class="cc-step-sub">Add and balance entries</div>
+            </div>
+        </div>
+        <div class="cc-step-divider @(isBalanced || Model.IsSubmit ? "done" : "")"></div>
+        <div class="cc-step @(Model.IsSubmit ? "done" : (isBalanced ? "active" : ""))">
+            <div class="cc-step-num">
+                @if (Model.IsSubmit)
+                {
+                    <i class="fa fa-check"></i>
+                }
+                else
+                {
+                    <span>3</span>
+                }
+            </div>
+            <div>
+                <div class="cc-step-label">Submit &amp; Print</div>
+                <div class="cc-step-sub">Finalize commission voucher</div>
+            </div>
+        </div>
+    </div>
+
+    @using (Html.BeginForm("CustomerCommission", "Vouchers", FormMethod.Post, new { id = "customerCommissionFormId", @class = "formValidator" }))
+    {
+        @Html.AntiForgeryToken()
+        @Html.ValidationSummary(true, "", new { @class = "text-danger" })
+        @Html.HiddenFor(model => model.VoucherId, new { id = "hidVoucherId" })
+        @Html.HiddenFor(model => model.VoucherDetailId, new { id = "hidVoucherDetailId" })
+        @Html.HiddenFor(model => model.ActionId, new { id = "ActionId" })
+        @Html.HiddenFor(model => model.CompanyFK, new { id = "CompanyFK" })
+        @Html.HiddenFor(model => model.VoucherNo, new { id = "txtVoucherNo" })
+
+        if (Model.VoucherId > 0)
+        {
+            <!-- KPI Summary Strip -->
+            <div class="row cc-kpi-row">
+                <div class="col-md-3 col-sm-6">
+                    <div class="cc-kpi cc-kpi-debit">
+                        <div class="cc-kpi-label"><i class="fa fa-arrow-circle-right"></i> Commission To (Debit)</div>
+                        <div class="cc-kpi-value">@String.Format("{0:N2}", totalDebitAmount)</div>
+                        <div class="cc-kpi-note">Total debit side</div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-sm-6">
+                    <div class="cc-kpi cc-kpi-credit">
+                        <div class="cc-kpi-label"><i class="fa fa-arrow-circle-left"></i> Commission (Credit)</div>
+                        <div class="cc-kpi-value">@String.Format("{0:N2}", totalCreditAmount)</div>
+                        <div class="cc-kpi-note">Total credit side</div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-sm-6">
+                    <div class="cc-kpi @(isBalanced ? "cc-kpi-balanced" : "cc-kpi-unbalanced")">
+                        <div class="cc-kpi-label"><i class="fa fa-balance-scale"></i> Balance Difference</div>
+                        <div class="cc-kpi-value" style="color:@(isBalanced ? "#059669" : "#b45309");">@String.Format("{0:N2}", diffAmount)</div>
+                        <div class="cc-kpi-note">@(isBalanced ? "Debit & credit match" : (hasEntries ? "Needs offsetting entry" : "No entries yet"))</div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-sm-6">
+                    <div class="cc-kpi cc-kpi-entries">
+                        <div class="cc-kpi-label"><i class="fa fa-list-ul"></i> Line Entries</div>
+                        <div class="cc-kpi-value">@details.Count</div>
+                        <div class="cc-kpi-note">@(Model.IsSubmit ? "Voucher finalized" : (isBalanced ? "Ready to submit" : "Draft mode"))</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Voucher Summary Card -->
+            <div class="cc-card">
+                <div class="cc-card-header">
+                    <h3 class="cc-card-title"><i class="fa fa-info-circle"></i> Voucher Summary</h3>
+                    <span class="cc-card-subtitle">Reference details for @Model.VoucherNo</span>
+                </div>
+                <div class="cc-card-body">
+                    <div class="cc-info-grid">
+                        <div class="cc-info-item">
+                            <div class="cc-info-box">
+                                <div class="cc-info-label"><i class="fa fa-file-text-o"></i> Voucher No</div>
+                                <div class="cc-info-value">@Model.VoucherNo</div>
+                            </div>
+                        </div>
+                        <div class="cc-info-item">
+                            <div class="cc-info-box">
+                                <div class="cc-info-label"><i class="fa fa-calendar"></i> Voucher Date</div>
+                                <div class="cc-info-value">@(Model.Date.HasValue ? Model.Date.Value.ToString("dd MMM yyyy") : "")</div>
+                            </div>
+                        </div>
+                        <div class="cc-info-item">
+                            <div class="cc-info-box">
+                                <div class="cc-info-label"><i class="fa fa-sitemap"></i> Cost Center</div>
+                                <div class="cc-info-value">@(!string.IsNullOrWhiteSpace(Model.Accounting_CostCenterName) ? Model.Accounting_CostCenterName : "")</div>
+                            </div>
+                        </div>
+
+                        @if (!string.IsNullOrWhiteSpace(Model.BankOrCashNane))
+                        {
+                            <div class="cc-info-item cc-info-item-wide">
+                                <div class="cc-info-box">
+                                    <div class="cc-info-label"><i class="fa fa-university"></i> Bank / Cash</div>
+                                    <div class="cc-info-value">@Model.BankOrCashNane</div>
+                                </div>
+                            </div>
+                        }
+
+                        @if (hasChequeInfo)
+                        {
+                            <div class="cc-info-item cc-info-item-wide">
+                                <div class="cc-info-box">
+                                    <div class="cc-info-label"><i class="fa fa-credit-card"></i> Cheque Details</div>
+                                    <div class="cc-info-value">
+                                        @(!string.IsNullOrWhiteSpace(Model.ChqNo) ? Model.ChqNo : "")
+                                        @if (!string.IsNullOrWhiteSpace(Model.ChqName))
+                                        {
+                                            <span style="color:#64748b; font-weight:400;"> &bull; @Model.ChqName</span>
+                                        }
+                                        @if (Model.ChqDate.HasValue)
+                                        {
+                                            <span style="color:#64748b; font-weight:400;"> &bull; @Model.ChqDate.Value.ToString("dd MMM yyyy")</span>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        }
+
+                        @if (!string.IsNullOrWhiteSpace(Model.Narration))
+                        {
+                            <div class="cc-info-item cc-info-item-full">
+                                <div class="cc-info-box">
+                                    <div class="cc-info-label"><i class="fa fa-comment-o"></i> Narration</div>
+                                    <div class="cc-info-value cc-narration-value">@Html.Raw(Model.Narration)</div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+
+        if (Model.IsSubmit == false)
+        {
+            <!-- Entry Form Card -->
+            <div class="cc-card">
+                <div class="cc-card-header">
+                    <h3 class="cc-card-title">
+                        <i class="fa @(Model.VoucherId > 0 ? "fa-plus-circle" : "fa-edit")"></i>
+                        @(Model.VoucherId > 0 ? "Add Commission Entry Line" : "New Customer Commission Voucher")
+                    </h3>
+                    <span class="cc-card-subtitle">Fields marked with <span class="cc-req">*</span> are required</span>
+                </div>
+                <div class="cc-card-body">
+                    @if (Model.VoucherId == 0)
+                    {
+                        <div class="cc-section-label">
+                            <i class="fa fa-file-text-o"></i> Voucher Details
+                        </div>
+                        <div class="row">
+                            <div class="col-md-4 col-sm-6">
+                                <div class="cc-form-group">
+                                    <label for="txtDate">Date <span class="cc-req">*</span></label>
+                                    <div class="input-group">
+                                        <span class="input-group-addon"><i class="fa fa-calendar"></i></span>
+                                        <input name="Date" type="text" value="@DateTime.Today.ToString("yyyy-MM-dd")" required="required" onchange="generateVoucherNoByDate()" class="datePicker form-control" id="txtDate" placeholder="YYYY-MM-DD" autocomplete="off">
+                                    </div>
+                                    @Html.ValidationMessageFor(model => model.Date, "", new { @class = "text-danger" })
+                                </div>
+                            </div>
+                            <div class="col-md-4 col-sm-6">
+                                <div class="cc-form-group">
+                                    <label for="ddlVoucherTypeId">Voucher Type <span class="cc-req">*</span></label>
+                                    @Html.DropDownListFor(model => model.VoucherTypeId, Model.VoucherTypesList as SelectList, "==Voucher Type==", new { id = "ddlVoucherTypeId", @class = "form-control", @onchange = "generateVoucherNo()", style = "width:100%", required = "required" })
+                                    @Html.ValidationMessageFor(model => model.VoucherTypeId, "", new { @class = "text-danger" })
+                                </div>
+                            </div>
+                            <div class="col-md-4 col-sm-12">
+                                <div class="cc-form-group">
+                                    <label for="ddlAccounting_CostCenterFK">Cost Center / Project <span class="cc-req">*</span></label>
+                                    @Html.DropDownListFor(model => model.Accounting_CostCenterFK, Model.CostCenterList as SelectList, new { id = "ddlAccounting_CostCenterFK", @class = "form-control searchingDropdown", style = "width:100%", required = "required" })
+                                    @Html.ValidationMessageFor(model => model.Accounting_CostCenterFK, "", new { @class = "text-danger" })
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="cc-bank-panel bankHead" style="display:none">
+                            <div class="cc-bank-panel-title">
+                                <i class="fa fa-university"></i> Cheque Information
+                            </div>
+                            <div class="row">
+                                <div class="col-md-4 col-sm-6">
+                                    <div class="cc-form-group">
+                                        <label for="txtChqDate">Cheque Date</label>
+                                        <input name="ChqDate" type="text" class="datePicker form-control" id="txtChqDate" placeholder="YYYY-MM-DD" autocomplete="off">
+                                        @Html.ValidationMessageFor(model => model.ChqDate, "", new { @class = "text-danger" })
+                                    </div>
+                                </div>
+                                <div class="col-md-4 col-sm-6">
+                                    <div class="cc-form-group">
+                                        <label for="txtChqNo">Cheque No</label>
+                                        @Html.TextBoxFor(model => model.ChqNo, new { id = "txtChqNo", @class = "form-control", placeholder = "Enter cheque number" })
+                                        @Html.ValidationMessageFor(model => model.ChqNo, "", new { @class = "text-danger" })
+                                    </div>
+                                </div>
+                                <div class="col-md-4 col-sm-12">
+                                    <div class="cc-form-group">
+                                        <label for="txtChqName">Cheque Name</label>
+                                        @Html.TextBoxFor(model => model.ChqName, new { id = "txtChqName", @class = "form-control", placeholder = "Enter payee / cheque name" })
+                                        @Html.ValidationMessageFor(model => model.ChqName, "", new { @class = "text-danger" })
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-12">
+                                <div class="cc-form-group">
+                                    <label for="txtNarration">Narration</label>
+                                    @Html.TextAreaFor(model => model.Narration, new { id = "txtNarration", placeholder = "Enter voucher narration or reference notes...", @class = "form-control", rows = 2 })
+                                    @Html.ValidationMessageFor(model => model.Narration, "", new { @class = "text-danger" })
+                                </div>
+                            </div>
+                        </div>
+                    }
+
+                    <div class="cc-section-label">
+                        <i class="fa fa-percent"></i> Commission Line Details
+                    </div>
+                    <div class="row">
+                        <div class="col-md-3 col-sm-6">
+                            <div class="cc-form-group">
+                                <label for="ddlProductCategory">Product Category</label>
+                                @Html.DropDownListFor(model => model.ProductCategory, Model.ProductCategoryList as SelectList, new { id = "ddlProductCategory", @class = "form-control searchingDropdown", style = "width:100%" })
+                                @Html.ValidationMessageFor(model => model.ProductCategory, "", new { @class = "text-danger" })
+                            </div>
+                        </div>
+                        <div class="col-md-6 col-sm-6">
+                            <div class="cc-form-group">
+                                <label for="txtAccountingHeadName">Accounting Head <span class="cc-req">*</span></label>
+                                <div class="input-group">
+                                    <span class="input-group-addon"><i class="fa fa-search"></i></span>
+                                    @Html.EditorFor(model => model.AccountingHeadName, new { htmlAttributes = new { @autocomplete = "off", @class = "form-control", @id = "txtAccountingHeadName", placeholder = "Search by account code or name...", required = "required" } })
+                                </div>
+                                @Html.HiddenFor(model => model.Accounting_HeadFK, new { id = "ddlAccounting_HeadFK" })
+                                @Html.ValidationMessageFor(model => model.Accounting_HeadFK, "", new { @class = "text-danger" })
+                                <span class="cc-field-hint">Type and choose an account head from the dropdown list.</span>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-sm-12">
+                            <div class="cc-form-group">
+                                <label for="txtCredit">Commission Amount</label>
+                                <div class="input-group">
+                                    <span class="input-group-addon">Cr</span>
+                                    @Html.TextBoxFor(model => model.Credit, new { id = "txtCredit", type = "number", step = "0.01", min = "0", @class = "form-control cc-amount-input", placeholder = "0.00" })
+                                </div>
+                                @Html.ValidationMessageFor(model => model.Credit, "", new { @class = "text-danger" })
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-12">
+                            <div class="cc-form-group" style="margin-bottom:0;">
+                                <label for="txtParticular">Particular</label>
+                                @Html.TextAreaFor(model => model.Particular, new { id = "txtParticular", placeholder = "Enter line-item particular or remarks...", @class = "form-control", rows = 2 })
+                                @Html.ValidationMessageFor(model => model.Particular, "", new { @class = "text-danger" })
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="cc-card-footer">
+                    <div class="cc-action-bar">
+                        <div class="cc-action-status" style="color:#64748b; font-size:12px;">
+                            <i class="fa fa-lightbulb-o" style="color:#d97706;"></i>
+                            @if (Model.VoucherId > 0 && !isBalanced && hasEntries)
+                            {
+                                <span>Tip: To auto-balance <strong>@String.Format("{0:N2}", diffAmount)</strong>, pick an offsetting Accounting Head above and click <strong>Auto-Balance Add</strong> below.</span>
+                            }
+                            else
+                            {
+                                <span>@(Model.VoucherId > 0 ? "Save additional commission lines to this voucher before submitting." : "Creating the voucher will save both the header and this initial commission line.")</span>
+                            }
+                        </div>
+                        <div class="cc-action-buttons">
+                            <button type="submit" id="voucharCreateBtn" class="btn cc-btn cc-btn-primary">
+                                <i class="fa @(Model.VoucherId > 0 ? "fa-save" : "fa-check")"></i>
+                                <span>@(Model.VoucherId > 0 ? "Save Line Entry" : "Create Voucher")</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    }
+
+    @if (Model.VoucherId > 0)
+    {
+        <!-- Voucher Line Items Table Card -->
+        <div class="cc-card">
+            <div class="cc-card-header">
+                <h3 class="cc-card-title"><i class="fa fa-table"></i> Commission Voucher Entries</h3>
+                <span class="cc-card-subtitle">@details.Count @(details.Count == 1 ? "line item" : "line items")</span>
+            </div>
+            <div class="table-responsive">
+                <table id="commissionDetailsTable" class="table cc-table">
+                    <thead>
+                        <tr>
+                            <th style="width:50px; text-align:center;">SL</th>
+                            <th style="width:120px;">Code</th>
+                            <th>Accounting Head</th>
+                            <th>Product Category</th>
+                            <th>Particular</th>
+                            <th class="cc-num" style="width:150px;">Commission To</th>
+                            <th class="cc-num" style="width:150px;">Commission</th>
+                            @if (Model.IsSubmit == false)
+                            {
+                                <th style="width:76px; text-align:center;">Action</th>
+                            }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (hasEntries)
+                        {
+                            int sl = 0;
+                            foreach (var item in details)
+                            {
+                                <tr>
+                                    <td style="text-align:center; color:#64748b; font-weight:600;">@(++sl)</td>
+                                    <td><span class="cc-code-badge">@item.Code</span></td>
+                                    <td style="font-weight:600;">@item.AccountingHeadName</td>
+                                    <td style="color:#475569;">@(!string.IsNullOrWhiteSpace(item.ProductCategoryName) ? item.ProductCategoryName : "")</td>
+                                    <td style="color:#475569;">@(!string.IsNullOrWhiteSpace(item.Particular) ? item.Particular : "")</td>
+                                    <td class="cc-num cc-num-debit">@String.Format("{0:N2}", item.Debit)</td>
+                                    <td class="cc-num cc-num-credit">@String.Format("{0:N2}", item.Credit)</td>
+                                    @if (Model.IsSubmit == false)
+                                    {
+                                        <td style="text-align:center;">
+                                            <button type="button"
+                                                    id="@item.VoucherDetailId-Delete"
+                                                    onclick="makeDeletable(@item.VoucherDetailId);"
+                                                    class="cc-btn-icon-danger"
+                                                    data-toggle="modal"
+                                                    data-target="#deleteModal"
+                                                    title="Delete line">
+                                                <i class="fa fa-trash-o" aria-hidden="true"></i>
+                                            </button>
+                                        </td>
+                                    }
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="@(Model.IsSubmit ? 7 : 8)">
+                                    <div class="cc-empty-state">
+                                        <i class="fa fa-inbox"></i>
+                                        <div>No commission entries found on this voucher yet.</div>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <th colspan="5" style="text-align:right; text-transform:uppercase; font-size:12px; letter-spacing:0.04em; color:#475569;">
+                                Total
+                            </th>
+                            <th class="cc-num cc-num-debit">@String.Format("{0:N2}", totalDebitAmount)</th>
+                            <th class="cc-num cc-num-credit">@String.Format("{0:N2}", totalCreditAmount)</th>
+                            @if (Model.IsSubmit == false)
+                            {
+                                <th></th>
+                            }
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+
+            <!-- Action Footer -->
+            <div class="cc-card-footer">
+                <div class="cc-action-bar">
+                    <div class="cc-action-status">
+                        @if (Model.IsSubmit)
+                        {
+                            <span class="cc-alert-inline cc-alert-ok">
+                                <i class="fa fa-check-circle"></i> @Model.VoucherNo has been submitted
+                            </span>
+                        }
+                        else if (isBalanced)
+                        {
+                            <span class="cc-alert-inline cc-alert-ok">
+                                <i class="fa fa-check-circle"></i> Balanced &amp; Ready to Submit
+                            </span>
+                        }
+                        else if (hasEntries)
+                        {
+                            <span class="cc-alert-inline cc-alert-warn">
+                                <i class="fa fa-exclamation-triangle"></i> Unbalanced by @String.Format("{0:N2}", diffAmount)
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="cc-alert-inline cc-alert-warn">
+                                <i class="fa fa-info-circle"></i> Add at least one entry before submitting
+                            </span>
+                        }
+                        <span class="cc-alert-inline cc-alert-err" id="spnAlertinSubmission" style="display:none;"></span>
+                    </div>
+
+                    <div class="cc-action-buttons">
+                        @if (Model.IsSubmit)
+                        {
+                            <a href="@Url.Action("GetVoucherReport", "Report", new { companyId = Model.CompanyFK, voucherId = Model.VoucherId, reportName = "VoucherReport" })"
+                               target="_blank"
+                               class="btn cc-btn cc-btn-success">
+                                <i class="fa fa-print"></i> Print Voucher
+                            </a>
+                        }
+                        else
+                        {
+                            if (!isBalanced && hasEntries)
+                            {
+                                <button type="button" onclick="autoInsertVoucherDetails()" id="autoInsertBtn" class="btn cc-btn cc-btn-info">
+                                    <i class="fa fa-magic"></i> Auto-Balance Add
+                                </button>
+                            }
+
+                            <button type="button"
+                                    id="btnVoucherSubmit"
+                                    data-toggle="modal"
+                                    data-target="#submitCommissionModal"
+                                    class="btn cc-btn cc-btn-primary"
+                                    disabled="@(isBalanced ? null : "disabled")">
+                                <i class="fa fa-check-square-o"></i> Submit Voucher
+                            </button>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<!-- Submit Confirmation Modal -->
+<div class="modal fade cc-modal" id="submitCommissionModal" data-backdrop="static" data-keyboard="false" role="dialog">
+    <div class="modal-dialog modal-sm" style="max-width:440px; width:92%;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close pull-right" data-dismiss="modal" aria-label="Close">
+                    &times;
+                </button>
+                <h5 class="modal-title"><i class="fa fa-check-square-o" style="color:#1d4ed8;"></i> Confirm Voucher Submission</h5>
+            </div>
+            <div class="modal-body text-center">
+                <div id="spnAlertinModal" class="alert alert-danger" style="display:none; text-align:left; font-size:13px;"></div>
+                <div id="divAlertModalMessage">
+                    <div class="cc-modal-icon cc-modal-icon-primary">
+                        <i class="fa fa-paper-plane-o"></i>
+                    </div>
+                    <h4 style="margin:0 0 8px 0; font-weight:700; color:#0f172a;">Submit this voucher?</h4>
+                    <p style="margin:0; font-size:13px; color:#64748b;">
+                        <strong>@Model.VoucherNo</strong> &bull; Total: <strong>@String.Format("{0:N2}", totalCreditAmount)</strong>
+                    </p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn cc-btn cc-btn-outline" data-dismiss="modal">Cancel</button>
+                <button id="btnModalSubmit" type="button" onclick="updateVoucherStatus()" class="btn cc-btn cc-btn-primary">
+                    <i class="fa fa-check"></i> Confirm Submit
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+@using (Html.BeginForm("CustomerCommission", "Vouchers", FormMethod.Post, new { id = "commonCustomerCommissionDeleteFormId", @class = "formValidator" }))
+{
+    @Html.AntiForgeryToken()
+    @Html.HiddenFor(model => model.VoucherDetailId, new { Value = "", id = "voucherDetailIdIdDelete" })
+    @Html.HiddenFor(model => model.ActionId, new { Value = "", id = "ActionIdDelete" })
+    @Html.HiddenFor(model => model.CompanyFK, new { id = "CompanyFKDelete" })
+    @Html.HiddenFor(model => model.VoucherId, new { id = "hidDeleteVoucherId" })
+
+    <div class="modal fade cc-modal" id="deleteModal" data-backdrop="static" data-keyboard="false" role="dialog">
+        <div class="modal-dialog modal-sm" style="max-width:420px; width:92%;">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <button type="button" class="close pull-right" data-dismiss="modal" aria-label="Close">
+                        &times;
+                    </button>
+                    <h5 class="modal-title"><i class="fa fa-trash-o" style="color:#dc2626;"></i> Delete Line Item</h5>
+                </div>
+                <div class="modal-body text-center">
+                    <div class="cc-modal-icon cc-modal-icon-danger">
+                        <i class="fa fa-exclamation-triangle"></i>
+                    </div>
+                    <h4 style="margin:0 0 6px 0; font-weight:700; color:#0f172a;">Are you sure?</h4>
+                    <p style="margin:0; font-size:13px; color:#64748b;">This commission line item will be removed from the draft voucher.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" id="btnClose" class="btn cc-btn cc-btn-outline" data-dismiss="modal">Cancel</button>
+                    <button type="submit" id="btnDelete" class="btn cc-btn btn-danger">
+                        <i class="fa fa-trash-o"></i> Confirm Delete
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@section scripts {
+    <script type="text/javascript">
+        var customerCommissionUrl = '@Url.Action("CustomerCommission", "Vouchers")';
+        var companyId = @Html.Raw(Json.Encode(Model.CompanyFK));
+        var currentVoucherId = @Html.Raw(Json.Encode(Model.VoucherId));
+
+        $(document).ready(function () {
+            if ($('#ddlVoucherTypeId').length > 0 && $('#ddlVoucherTypeId').val()) {
+                generateVoucherNo();
+            }
+
+            $('#txtCredit').on('click focus', function () {
+                $(this).select();
+            });
+
+            // Clear hidden Account Head ID if user manually alters text after selecting
+            $('#txtAccountingHeadName').on('input', function () {
+                if (!$(this).data('selectedLabel') || $(this).val() !== $(this).data('selectedLabel')) {
+                    $('#ddlAccounting_HeadFK').val('');
+                }
+            });
+
+            $('#customerCommissionFormId').on('submit', function (e) {
+                var $form = $(this);
+                var $btn = $('#voucharCreateBtn');
+
+                if (typeof $form.valid === 'function' && !$form.valid()) {
+                    return false;
+                }
+
+                var headId = parseInt($('#ddlAccounting_HeadFK').val(), 10) || 0;
+                if (headId <= 0) {
+                    e.preventDefault();
+                    if (typeof toastr !== 'undefined') {
+                        toastr.warning('Please select a valid Accounting Head from the search dropdown.');
+                    } else {
+                        alert('Please select a valid Accounting Head from the search dropdown.');
+                    }
+                    $('#txtAccountingHeadName').focus();
+                    return false;
+                }
+
+                $btn.prop('disabled', true)
+                    .html('<i class="fa fa-spinner fa-spin"></i> Processing...');
+                return true;
+            });
+
+            $('#commonCustomerCommissionDeleteFormId').on('submit', function () {
+                $('#btnDelete')
+                    .prop('disabled', true)
+                    .html('<i class="fa fa-spinner fa-spin"></i> Deleting...');
+            });
+        });
+
+        $("#txtAccountingHeadName").autocomplete({
+            source: function (request, response) {
+                $.ajax({
+                    url: "@Url.Action("GetAutoCompleteHeadGLForCommissionVoucher", "Vouchers")",
+                    data: { prefix: request.term, companyId: "@Model.CompanyFK" },
+                    dataType: "json",
+                    type: "get",
+                    cache: true,
+                    contentType: "application/json; charset=utf-8",
+                    success: function (data) {
+                        response($.map(data, function (item) {
+                            return item;
+                        }));
+                    },
+                    error: function () {
+                        response([]);
+                    }
+                });
+            },
+            select: function (e, i) {
+                $("#ddlAccounting_HeadFK").val(i.item.val);
+                $(this).data('selectedLabel', i.item.label);
+                $("#txtCredit").focus().select();
+            },
+            minLength: 1,
+            cache: true
+        }).focus(function () {
+            $(this).autocomplete("search");
+        });
+
+        function makeDeletable(id) {
+            if (id !== null) {
+                $('#voucherDetailIdIdDelete').val(id);
+                $('#ActionIdDelete').val(3);
+            }
+        }
+
+        function updateVoucherStatus() {
+            var voucherId = $("#hidVoucherId").val();
+            var $modalBtn = $("#btnModalSubmit");
+            $modalBtn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> Submitting...');
+
+            $.ajax({
+                type: "GET",
+                url: "@Url.Action("UpdateVoucherStatus", "Vouchers")",
+                datatype: "Json",
+                data: { voucherId: voucherId },
+                success: function (data) {
+                    if (data > 0) {
+                        window.location.href = customerCommissionUrl + "?companyId=" + encodeURIComponent(companyId) + "&voucherId=" + encodeURIComponent(currentVoucherId);
+                    } else {
+                        var msg = "Submission is not possible because the Financial report for this month has already been approved.";
+                        $("#btnVoucherSubmit").hide();
+                        $("#btnModalSubmit").hide();
+                        $("#spnAlertinModal").text(msg).show();
+                        $("#spnAlertinSubmission").text(msg).show();
+                        $("#divAlertModalMessage").hide();
+                    }
+                },
+                error: function () {
+                    $modalBtn.prop('disabled', false).html('<i class="fa fa-check"></i> Confirm Submit');
+                    if (typeof toastr !== 'undefined') {
+                        toastr.error('Unable to submit voucher right now. Please try again.');
+                    } else {
+                        alert('Unable to submit voucher right now. Please try again.');
+                    }
+                }
+            });
+        }
+
+        function autoInsertVoucherDetails() {
+            var voucherId = $("#hidVoucherId").val();
+            var virtualHeadId = parseInt($("#ddlAccounting_HeadFK").val(), 10) || 0;
+            var virtualHeadParticular = $("#txtParticular").val();
+            var productCategory = $("#ddlProductCategory").val();
+
+            if (virtualHeadId <= 0) {
+                if (typeof toastr !== 'undefined') {
+                    toastr.warning('Please select an offsetting Accounting Head before clicking Auto-Balance Add.');
+                } else {
+                    alert('Please select an offsetting Accounting Head before clicking Auto-Balance Add.');
+                }
+                $("#txtAccountingHeadName").focus();
+                return;
+            }
+
+            var $btn = $("#autoInsertBtn");
+            $btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> Adding...');
+
+            $.ajax({
+                type: "GET",
+                url: "@Url.Action("AutoInsertVoucherDetails", "Vouchers")",
+                datatype: "Json",
+                data: {
+                    voucherId: voucherId,
+                    virtualHeadId: virtualHeadId,
+                    virtualHeadParticular: virtualHeadParticular,
+                    productCategory: productCategory
+                },
+                success: function (data) {
+                    if (data > 0) {
+                        window.location.href = customerCommissionUrl + "?companyId=" + encodeURIComponent(companyId) + "&voucherId=" + encodeURIComponent(currentVoucherId);
+                    } else {
+                        $btn.prop('disabled', false).html('<i class="fa fa-magic"></i> Auto-Balance Add');
+                        if (typeof toastr !== 'undefined') {
+                            toastr.error('Could not auto-balance this voucher. Please verify the selected Accounting Head and amounts.');
+                        } else {
+                            alert('Could not auto-balance this voucher. Please verify the selected Accounting Head and amounts.');
+                        }
+                    }
+                },
+                error: function () {
+                    $btn.prop('disabled', false).html('<i class="fa fa-magic"></i> Auto-Balance Add');
+                    if (typeof toastr !== 'undefined') {
+                        toastr.error('An error occurred while adding the balancing entry.');
+                    } else {
+                        alert('An error occurred while adding the balancing entry.');
+                    }
+                }
+            });
+        }
+
+        function generateVoucherNo() {
+            var voucherTypeId = $("#ddlVoucherTypeId option:selected").val();
+            var voucherDate = $("#txtDate").val();
+
+            if (!voucherTypeId) {
+                $('.bankHead').hide();
+                $("#txtVoucherNo").val('');
+                $("#voucherNoBadge").hide();
+                return;
+            }
+
+            $.ajax({
+                type: "POST",
+                url: "@Url.Action("GetSinglevoucherTypes", "Vouchers")",
+                datatype: "Json",
+                data: { voucherTypesId: voucherTypeId },
+                success: function (data) {
+                    if (data && data.IsBankOrCash === true) {
+                        $('.bankHead').slideDown(150);
+                    } else {
+                        $('.bankHead').slideUp(150);
+                    }
+                }
+            });
+
+            if (voucherDate) {
+                fetchVoucherNo(voucherTypeId, voucherDate);
+            }
+        }
+
+        function generateVoucherNoByDate() {
+            var voucherTypeId = $("#ddlVoucherTypeId option:selected").val();
+            var voucherDate = $("#txtDate").val();
+
+            if (voucherTypeId && voucherDate) {
+                fetchVoucherNo(voucherTypeId, voucherDate);
+            }
+        }
+
+        function fetchVoucherNo(voucherTypeId, voucherDate) {
+            $.ajax({
+                type: "POST",
+                url: "@Url.Action("GetVoucherNo", "Vouchers")",
+                datatype: "Json",
+                data: { voucherTypeId: voucherTypeId, companyId: "@Model.CompanyFK", voucherDate: voucherDate },
+                success: function (data) {
+                    $("#txtVoucherNo").val(data);
+                    if (data) {
+                        $("#spnVoucherNo").text(data);
+                        $("#voucherNoBadge").show();
+                    } else {
+                        $("#voucherNoBadge").hide();
+                    }
+                }
+            });
+        }
+    </script>
+}

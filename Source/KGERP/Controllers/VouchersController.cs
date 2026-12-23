@@ -1,4 +1,4 @@
-﻿using KGERP.Controllers.Custom_Authorization;
+using KGERP.Controllers.Custom_Authorization;
 using KGERP.Data.Models;
 using KGERP.Service.Implementation;
 using KGERP.Service.Implementation.Accounting;
@@ -697,6 +697,11 @@ namespace KGERP.Controllers
             var products = _accountingService.GetAutoCompleteHeadGLForCollectionVoucherCorporateAsync(prefix, companyId);
             return Json(products, JsonRequestBehavior.AllowGet);
         }
+        public JsonResult GetAutoCompleteHeadGLForCommissionVoucher(string prefix, int companyId)
+        {
+            var products = _accountingService.GetAutoCompleteHeadGLForCommissionVoucherAsync(prefix, companyId);
+            return Json(products, JsonRequestBehavior.AllowGet);
+        }
 
         public JsonResult GetAutoCompleteHeadGLForSeedProcessingGet(string prefix, int companyId)
         {
@@ -922,6 +927,58 @@ namespace KGERP.Controllers
             return RedirectToAction(nameof(CustomerCollectionVoucherCorporate), new { companyId = vmJournalSlave.CompanyFK, voucherId = vmJournalSlave.VoucherId });
         }
 
+        [HttpGet]
+        public async Task<ActionResult> CustomerCommission(int companyId = 0, int voucherId = 0)
+        {
+            VMJournalSlave vmJournalSlave = new VMJournalSlave();
+
+            if (voucherId == 0)
+            {
+                vmJournalSlave = await Task.Run(() => _accountingService.GetCompaniesDetails(companyId));
+            }
+            else if (voucherId > 0)
+            {
+                vmJournalSlave = await Task.Run(() => _accountingService.GetVoucherDetails(companyId, voucherId));
+            }
+            vmJournalSlave.CostCenterList = new SelectList(_accountingService.CostCenterDropDownList(companyId), "Value", "Text");
+            vmJournalSlave.ProductCategoryList = new SelectList(_accountingService.ProductCategoryDropDownList(companyId), "Value", "Text");
+
+            var voucherTypes = _accountingService.CRVVoucherTypesDownListOnly(companyId);
+            var selectedVoucherTypeId = voucherTypes.FirstOrDefault()?.GetType().GetProperty("Value")?.GetValue(voucherTypes.FirstOrDefault()) ?? 0;
+            vmJournalSlave.VoucherTypesList = new SelectList(voucherTypes, "Value", "Text", selectedVoucherTypeId);
+            vmJournalSlave.VoucherTypeId = Convert.ToInt32(selectedVoucherTypeId);
+
+            return View(vmJournalSlave);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> CustomerCommission(VMJournalSlave vmJournalSlave)
+        {
+            if (vmJournalSlave.ActionEum == ActionEnum.Add)
+            {
+                if (vmJournalSlave.VoucherId == 0)
+                {
+                    vmJournalSlave.IsStock = false;
+                    // it is important / dont delete
+                    var voucherNo = voucherService.GetVoucherNo(vmJournalSlave.VoucherTypeId, vmJournalSlave.CompanyFK.Value, vmJournalSlave.Date.Value);
+                    vmJournalSlave.VoucherNo = voucherNo;
+                    vmJournalSlave.VoucherId = await _accountingService.VoucherAdd(vmJournalSlave);
+                }
+                await _accountingService.VoucherDetailAdd(vmJournalSlave);
+            }
+            else if (vmJournalSlave.ActionEum == ActionEnum.Edit)
+            {
+                await _accountingService.VoucherDetailsEdit(vmJournalSlave);
+            }
+            else if (vmJournalSlave.ActionEum == ActionEnum.Delete)
+            {
+                await _accountingService.VoucherDetailsDelete(vmJournalSlave.VoucherDetailId.Value);
+            }
+
+            return RedirectToAction(nameof(CustomerCommission), new { companyId = vmJournalSlave.CompanyFK, voucherId = vmJournalSlave.VoucherId });
+        }
+
         //[HttpGet]
         //public async Task<ActionResult> CollectionVoucherList(int companyId, DateTime? fromDate, DateTime? toDate, bool? vStatus, int? voucherTypeId)
         //{
@@ -1013,6 +1070,114 @@ namespace KGERP.Controllers
             voucherModel.ToDate = Convert.ToDateTime(voucherModel.StrToDate);
 
             return RedirectToAction(nameof(CollectionVoucherList), new { companyId = voucherModel.CompanyId, fromDate = voucherModel.FromDate, toDate = voucherModel.ToDate, vStatus = voucherModel.IsSubmit, voucherTypeId = voucherModel.VmVoucherTypeId ?? 0 });
+        }
+
+        [HttpGet]
+        public async Task<ActionResult> CustomerCommissionList(int companyId, DateTime? fromDate, DateTime? toDate, bool? vStatus, int? voucherTypeId)
+        {
+            if (companyId > 0)
+            {
+                Session["CompanyId"] = companyId;
+            }
+
+            fromDate = fromDate ?? DateTime.Now.AddMonths(-2);
+            toDate = toDate ?? DateTime.Now;
+            vStatus = vStatus ?? true;
+
+            var voucherTypes = _accountingService.CRVVoucherTypesDownListOnly(companyId);
+
+            int selectedVoucherTypeId;
+            if (voucherTypeId.HasValue && voucherTypeId.Value > 0)
+            {
+                selectedVoucherTypeId = voucherTypeId.Value;
+            }
+            else
+            {
+                var firstItem = voucherTypes.FirstOrDefault();
+                var firstValue = firstItem?.GetType().GetProperty("Value")?.GetValue(firstItem);
+                selectedVoucherTypeId = firstValue != null ? Convert.ToInt32(firstValue) : 0;
+            }
+
+            VoucherModel voucherModel = await _accountingService.GetCommissionVouchersList(
+                companyId, fromDate, toDate, vStatus, selectedVoucherTypeId);
+
+            if (!voucherModel.CompanyId.HasValue || voucherModel.CompanyId.Value <= 0)
+            {
+                voucherModel.CompanyId = companyId;
+            }
+            voucherModel.StrFromDate = fromDate.Value.ToString("yyyy-MM-dd");
+            voucherModel.StrToDate = toDate.Value.ToString("yyyy-MM-dd");
+            voucherModel.IsSubmit = vStatus;
+            voucherModel.VoucherTypesList = new SelectList(voucherTypes, "Value", "Text", selectedVoucherTypeId);
+            voucherModel.VoucherTypeId = selectedVoucherTypeId;
+            voucherModel.VmVoucherTypeId = selectedVoucherTypeId;
+
+            return View(voucherModel);
+        }
+
+        [HttpPost]
+        public ActionResult CustomerCommissionList(VoucherModel voucherModel)
+        {
+            if (voucherModel.CompanyId > 0)
+            {
+                Session["CompanyId"] = voucherModel.CompanyId;
+            }
+
+            DateTime fromDate;
+            DateTime toDate;
+            voucherModel.FromDate = DateTime.TryParse(voucherModel.StrFromDate, out fromDate) ? fromDate : DateTime.Now.AddMonths(-2);
+            voucherModel.ToDate = DateTime.TryParse(voucherModel.StrToDate, out toDate) ? toDate : DateTime.Now;
+
+            return RedirectToAction(nameof(CustomerCommissionList), new
+            {
+                companyId = voucherModel.CompanyId,
+                fromDate = voucherModel.FromDate,
+                toDate = voucherModel.ToDate,
+                vStatus = voucherModel.IsSubmit,
+                voucherTypeId = voucherModel.VmVoucherTypeId ?? 0
+            });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> UndoSubmitCustomerCommission(VoucherModel voucherModel)
+        {
+            if (voucherModel.VoucherId > 0)
+            {
+                await _accountingService.VoucherUndoSubmit(voucherModel);
+            }
+
+            DateTime fromDate;
+            DateTime toDate;
+            return RedirectToAction(nameof(CustomerCommissionList), new
+            {
+                companyId = voucherModel.CompanyId,
+                fromDate = DateTime.TryParse(voucherModel.StrFromDate, out fromDate) ? (DateTime?)fromDate : null,
+                toDate = DateTime.TryParse(voucherModel.StrToDate, out toDate) ? (DateTime?)toDate : null,
+                vStatus = voucherModel.IsSubmit,
+                voucherTypeId = voucherModel.VmVoucherTypeId ?? 0
+            });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> DeleteCustomerCommission(VoucherModel voucherModel)
+        {
+            if (voucherModel.VoucherId > 0)
+            {
+                await _accountingService.VoucherDelete(voucherModel);
+            }
+
+            DateTime fromDate;
+            DateTime toDate;
+            return RedirectToAction(nameof(CustomerCommissionList), new
+            {
+                companyId = voucherModel.CompanyId,
+                fromDate = DateTime.TryParse(voucherModel.StrFromDate, out fromDate) ? (DateTime?)fromDate : null,
+                toDate = DateTime.TryParse(voucherModel.StrToDate, out toDate) ? (DateTime?)toDate : null,
+                vStatus = voucherModel.IsSubmit,
+                voucherTypeId = voucherModel.VmVoucherTypeId ?? 0
+            });
         }
         [HttpGet]
         public async Task<ActionResult> PaymentVoucherList(int companyId, DateTime? fromDate, DateTime? toDate, bool? vStatus, int? voucherTypeId)
