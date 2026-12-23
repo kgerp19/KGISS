@@ -29,12 +29,28 @@ svg{display:block;flex:none}
 .firm-mark svg{width:1.75rem;height:1.75rem;stroke-width:3}
 .firm-name{font-weight:700;font-size:1.0625rem;line-height:1.2}
 .firm-line{font-size:var(--small);line-height:1.3;color:#cfeedd}
-.lang{position:relative;display:flex;align-items:center;gap:.4rem;height:2.75rem;padding:0 .8rem;border-radius:999px;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.32);flex:none}
+/* language picker: a pill button that opens a small glass menu */
+.lang{position:relative;flex:none;z-index:30}
+.lang-btn{display:flex;align-items:center;gap:.45rem;height:2.75rem;padding:0 .7rem 0 .85rem;border-radius:999px;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.32);color:#fff;font:600 max(.9375rem,14px)/1 var(--font);cursor:pointer;transition:background .15s,border-color .15s}
+.lang-btn:hover,.lang-btn[aria-expanded=true]{background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.55)}
+.lang-btn:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
 .lang .ico{width:1.1rem;height:1.1rem}
-.lang select{appearance:none;-webkit-appearance:none;height:100%;border:0;background:none;color:inherit;font:600 max(.9375rem,14px)/1.4 var(--font);padding:0 1.1rem 0 0;cursor:pointer;outline:0}
-.lang option{color:#06301f}
-.lang::after{content:"";position:absolute;right:.95rem;top:50%;width:.45rem;height:.45rem;border:solid;border-width:0 2px 2px 0;transform:translateY(-70%) rotate(45deg);pointer-events:none}
-.lang:focus-within{outline:3px solid var(--lime);outline-offset:2px}
+.lang .chev{width:1rem;height:1rem;opacity:.85;transition:rotate .2s}
+.lang-btn[aria-expanded=true] .chev{rotate:180deg}
+.lang-menu{position:absolute;right:0;top:calc(100% + .55rem);min-width:13rem;margin:0;padding:.35rem;list-style:none;border-radius:1.15rem;color:var(--ink);
+  background:linear-gradient(150deg,rgba(255,255,255,.97),rgba(240,252,245,.95));border:1px solid rgba(255,255,255,.9);
+  box-shadow:0 1.25rem 2.75rem -.75rem rgba(0,28,18,.6),inset 0 1px 0 #fff;transform-origin:top right;animation:pop .14s ease-out}
+.lang-menu[hidden]{display:none}
+@keyframes pop{from{opacity:0;transform:translateY(-.3rem) scale(.97)}}
+.lang-menu li{display:flex;align-items:center;gap:.7rem;padding:.5rem .6rem;border-radius:.85rem;cursor:pointer;outline:0;transition:background .12s}
+.lang-menu li:hover,.lang-menu li:focus{background:#e6f6ec}
+.lang-menu li:focus-visible{box-shadow:inset 0 0 0 2px #0b9c45}
+.lang-menu .code{display:grid;place-items:center;flex:none;width:2.1rem;height:2.1rem;border-radius:.65rem;background:#dcf2e4;color:var(--leaf);font-weight:700;font-size:.8125rem;line-height:1}
+.lang-menu li[aria-selected=true] .code{background:linear-gradient(145deg,#18a851,#077a37);color:#fff;box-shadow:0 .35rem .8rem -.3rem rgba(0,94,45,.6)}
+.lang-menu .nm{flex:1;display:flex;flex-direction:column;font-weight:650;font-size:max(.9375rem,14px);line-height:1.25}
+.lang-menu small{font-weight:500;font-size:max(.75rem,12px);color:var(--ink-soft)}
+.lang-menu .tick{width:1.15rem;height:1.15rem;color:#0a7a3b;stroke-width:2.4;visibility:hidden}
+.lang-menu li[aria-selected=true] .tick{visibility:visible}
 
 /* ---------- main: phone first ---------- */
 .main{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"card" "intro" "tiles";gap:1.25rem;align-content:start;justify-items:center;width:100%;max-width:36rem;margin:0 auto;padding:.25rem var(--pad) 1.5rem}
@@ -98,7 +114,7 @@ svg{display:block;flex:none}
 @media (max-width:359px){
   html{font-size:93.75%}
   .firm-line{display:none}.firm-name{font-size:1rem}.firm-mark{width:2.4rem;height:2.4rem}.firm,.top{gap:.55rem}.card{padding:1rem 1rem .9rem;border-radius:1.4rem}
-  .badge{width:3.5rem;height:3.5rem;border-radius:1.1rem}.lang .ico{display:none}
+  .badge{width:3.5rem;height:3.5rem;border-radius:1.1rem}.lang-btn .globe{display:none}
 }
 @media (max-width:299px){.tiles{grid-template-columns:minmax(0,1fr)}}
 /* short phones: keep the Login button on the first screen */
@@ -156,7 +172,7 @@ svg{display:block;flex:none}
   html{font-size:clamp(14px,3.9vh,16px)}
   .top{padding:.4rem max(1.25rem,env(safe-area-inset-left),env(safe-area-inset-right));max-width:none}
   .firm-mark{width:2.25rem;height:2.25rem;border-radius:.7rem}.firm-mark svg{width:1.5rem;height:1.5rem}.firm-name{font-size:1.0625rem}.firm-line{display:none}
-  .lang{height:2.4rem}
+  .lang-btn{height:2.4rem}
   .main{grid-template-columns:minmax(0,1fr);grid-template-areas:"card" "intro" "tiles";max-width:54rem;gap:1rem;padding:0 max(1.25rem,env(safe-area-inset-left),env(safe-area-inset-right)) 1.25rem;align-content:start;justify-items:center}
   .art,.eyebrow,.lead,.product,.intro h1{display:none}.intro{text-align:center;justify-items:center}
   .card{max-width:none;display:grid;grid-template-columns:minmax(0,.72fr) minmax(0,1fr);grid-template-rows:1fr auto;column-gap:1.75rem;padding:1rem 1.5rem;border-radius:1.5rem}
@@ -169,10 +185,10 @@ svg{display:block;flex:none}
 @media (max-height:480px) and (orientation:landscape) and (max-width:700px){.tile span{display:none}.tile{justify-content:center;text-align:center}}
 
 /* touch screens: 16px inputs stop iPhone and iPad zooming in when you tap a field */
-@media (pointer:coarse){.row label,.row a,.lang{min-height:44px}.box input,.lang select{font-size:max(1rem,16px)}}
+@media (pointer:coarse){.row label,.row a,.lang-btn,.lang-menu li{min-height:44px}.box input{font-size:max(1rem,16px)}}
 html[lang=bn] .intro h1{letter-spacing:-.035em}
 html[lang=bn] :where(.hello h2,.product){letter-spacing:0;line-height:1.35}
 @media (prefers-reduced-transparency:reduce){.card{background:#eef8f1;-webkit-backdrop-filter:none;backdrop-filter:none}}
 @media (forced-colors:active){.box,.go,.card,.tile{border:1px solid}}
 @media (prefers-reduced-motion:no-preference){.sprout{animation:sway 7s ease-in-out infinite;transform-origin:55% 100%}@keyframes sway{50%{transform:rotate(1.6deg)}}}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}.lang-menu{animation:none}}
